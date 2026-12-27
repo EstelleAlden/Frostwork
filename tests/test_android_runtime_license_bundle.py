@@ -133,7 +133,7 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     assert "HACL* Contributors" in notices
     assert "LLVM compiler-rt runtime builtins" in notices
     assert "LLVM Exceptions" in notices
-    assert "University of Illinois/NCSA Open Source License" in notices
+    assert "University of Illinois/NCSA\nOpen Source License" in notices
     assert "LLVM/CompilerRT project" in notices
     assert "N: Howard Hinnant" in notices
 
