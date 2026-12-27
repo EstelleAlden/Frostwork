@@ -31,6 +31,7 @@ def test_patch_setup_py_replaces_only_compiler_selection(tmp_path):
     assert "_original_frostwork_build_extension = BuildExt.build_extension" in patched
     assert 'self.compiler.set_executable("compiler_so", compiler + ["-fPIC"])' in patched
     assert 'self.compiler.set_executable("linker_so", linker)' in patched
+    assert 'ext.libraries = list(ext.libraries or []) + ["m"]' in patched
     assert "BuildExt.build_extension = _frostwork_android_build_extension" in patched
 
 
