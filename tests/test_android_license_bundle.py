@@ -200,6 +200,7 @@ def test_collect_android_license_bundle_end_to_end_and_replaces_manifest_atomica
     })
     pycparser = _write_tar(tmp_path / "pycparser.tar.gz", {
         "pycparser-3.12/PKG-INFO": b"Metadata-Version: 2.1\nName: pycparser\nVersion: 3.12\nLicense: BSD-3-Clause\n",
+        "pycparser.egg-info/PKG-INFO": b"Metadata-Version: 2.1\nName: unrelated\nVersion: 0\nLicense: NOASSERTION\n",
         "pycparser-3.12/LICENSE": b"BSD 3-Clause License\nRedistribution and use in source and binary forms...",
     })
     curl_asset = _write_tar(tmp_path / "curl-impersonate.tar.gz", {
@@ -268,6 +269,9 @@ def test_collect_android_license_bundle_end_to_end_and_replaces_manifest_atomica
     assert updated["dependency_closure"]["unbundled_dependencies"] == ["pycparser"]
     assert len(license_manifest["packages"]) == 6
     assert [item["name"] for item in license_manifest["unbundled_dependencies"]] == ["pycparser"]
+    assert license_manifest["unbundled_dependencies"][0]["source"]["metadata_member"] == (
+        "pycparser-3.12/PKG-INFO"
+    )
     certifi = next(item for item in license_manifest["packages"] if item["normalized_name"] == "certifi")
     assert certifi["data_files"][0]["path_in_wheel"] == "certifi/cacert.pem"
     assert certifi["components"][0]["name"] == "Mozilla NSS CA certificate bundle"
