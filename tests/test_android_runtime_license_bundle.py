@@ -34,8 +34,8 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     manifest = json.loads(result.read_text(encoding="utf-8"))
     assert manifest["runtime"]["version"] == version
     assert manifest["source_commit"] == "a" * 40
-    assert len(manifest["license_files"]) == 15
-    assert manifest["license_bundle"]["file_count"] == 15
+    assert len(manifest["license_files"]) == 16
+    assert manifest["license_bundle"]["file_count"] == len(manifest["license_files"])
     assert manifest["license_bundle"]["total_size_bytes"] > 0
     assert manifest["official_runtime_build_toolchain"]["ndk_release"] == "r27d"
     assert manifest["official_runtime_build_toolchain"]["ndk_revision"] == "27.3.13750724"
@@ -43,9 +43,20 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     assert manifest["frostwork_wheel_build_toolchain"]["ndk_revision"] == "30.0.16248370"
     assert all(item["redistributed_with_runtime"] is False for item in manifest["dependency_build_toolchains"])
     dependencies = {item["name"]: item for item in manifest["android_build_recipe"]["dependencies"]}
-    assert dependencies["bzip2"]["build_ndk_revision"] == "27.2.12479018"
-    assert dependencies["libffi"]["build_ndk_revision"] == "27.1.12297006"
+    expected_dependency_ndks = {
+        "bzip2": ("r27c", "27.2.12479018"),
+        "libffi": ("r27b", "27.1.12297006"),
+        "OpenSSL": ("r27c", "27.2.12479018"),
+        "SQLite": ("r27c", "27.2.12479018"),
+        "XZ/liblzma": ("r27b", "27.1.12297006"),
+        "Zstandard": ("r27c", "27.2.12479018"),
+    }
+    assert {
+        name: (item["build_ndk_release"], item["build_ndk_revision"])
+        for name, item in dependencies.items()
+    } == expected_dependency_ndks
     assert dependencies["OpenSSL"]["build_environment_script"]["blob_sha1"] == "eccdc1ae2a092ca6f542b9324908c95ab9116cbb"
+    assert dependencies["libffi"]["build_environment_script"]["blob_sha1"] == "94712602a236cd3ff37bcebb8efa21965b554f77"
 
     component_names = {item["name"] for item in manifest["components"]}
     assert {
@@ -97,6 +108,10 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     assert "CC0 1.0 Universal" in notices
     assert "HACL* Contributors" in notices
     assert "Apache License" in notices
+
+    hacl_license = next(item for item in manifest["license_files"] if item["id"] == "hacl-mit-license")
+    assert hacl_license["source"]["repository"] == "hacl-star/hacl-star"
+    assert hacl_license["source"]["path"] == "dist/LICENSE.txt"
 
 
 def test_rejects_modified_upstream_license_text_without_leaving_partial_output(tmp_path):

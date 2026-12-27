@@ -88,19 +88,24 @@ COMMON_LICENSE_FILES: tuple[dict[str, Any], ...] = (
         "bundle_path": "licenses/cpython/HACL-star-MIT-LICENSE.txt",
         "role": "license",
         "component": "HACL* cryptographic implementations",
-        "license_text_git_blob_sha1": "ffdc21a61431e8c4de5bdd83f63fc91bbf3331c3",
         "source": {
-            "repository": "python/cpython",
-            "ref": "v3.14.11",
-            "path": "Modules/_hacl/Hacl_Hash_SHA2.c",
-            "url": "https://github.com/python/cpython/blob/v3.14.11/Modules/_hacl/Hacl_Hash_SHA2.c",
-            "git_blob_sha1": "d2ee0c9ef5172104df324002881df9da700619bd",
-            "upstream_repository": "hacl-star/hacl-star",
-            "upstream_ref": "8ba599b2f6c9701b3dc961db895b0856a2210f76",
-            "upstream_path": "dist/gcc-compatible/Hacl_Hash_SHA2.c",
-            "upstream_git_blob_sha1": "7427e7e42831714f5207829fae206b2f5e8ff9e7",
-            "refresh_script_path": "Modules/_hacl/refresh.sh",
-            "refresh_script_git_blob_sha1": "72ceb27b7f70e8ecb119e9c1e99a56436ded766a",
+            "repository": "hacl-star/hacl-star",
+            "ref": "8ba599b2f6c9701b3dc961db895b0856a2210f76",
+            "path": "dist/LICENSE.txt",
+            "url": "https://github.com/hacl-star/hacl-star/blob/8ba599b2f6c9701b3dc961db895b0856a2210f76/dist/LICENSE.txt",
+            "git_blob_sha1": "ffdc21a61431e8c4de5bdd83f63fc91bbf3331c3",
+            "upstream_source_path": "dist/gcc-compatible/Hacl_Hash_SHA2.c",
+            "upstream_source_git_blob_sha1": "7427e7e42831714f5207829fae206b2f5e8ff9e7",
+            "vendored_source": {
+                "repository": "python/cpython",
+                "path": "Modules/_hacl/Hacl_Hash_SHA2.c",
+                "git_blob_sha1": "d2ee0c9ef5172104df324002881df9da700619bd",
+            },
+            "refresh_script": {
+                "repository": "python/cpython",
+                "path": "Modules/_hacl/refresh.sh",
+                "git_blob_sha1": "72ceb27b7f70e8ecb119e9c1e99a56436ded766a",
+            },
         },
     },
     {
@@ -482,12 +487,21 @@ def _license_file_specs(policy: dict[str, Any]) -> list[dict[str, Any]]:
         },
     ]
     for spec in specs:
-        if spec["id"] in {"cpython-license", "expat-copying", "hacl-mit-license"}:
+        if spec["id"] in {"cpython-license", "expat-copying"}:
             source = dict(spec["source"])
             source["ref"] = doc_ref
             source["url"] = "https://github.com/python/cpython/blob/{}/{}".format(
                 doc_ref, source["path"]
             )
+            spec["source"] = source
+        elif spec["id"] == "hacl-mit-license":
+            source = dict(spec["source"])
+            vendored_source = dict(source["vendored_source"])
+            vendored_source["ref"] = doc_ref
+            source["vendored_source"] = vendored_source
+            refresh_script = dict(source["refresh_script"])
+            refresh_script["ref"] = doc_ref
+            source["refresh_script"] = refresh_script
             spec["source"] = source
     return specs
 
