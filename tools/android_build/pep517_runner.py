@@ -11,6 +11,9 @@ class Pep517WheelBuildError(RuntimeError):
     """Raised when a PEP 517 project does not produce exactly one fresh wheel."""
 
 
+MAX_BUILD_OUTPUT_CHARS = 12_000
+
+
 def build_isolated_pep517_wheel(
     *,
     project: str | Path,
@@ -54,11 +57,40 @@ def build_isolated_pep517_wheel(
         *pip_args,
         str(project),
     ]
-    subprocess.run(command, env=dict(environment), check=True, text=True)
+    completed = subprocess.run(
+        command,
+        env=dict(environment),
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    stdout = completed.stdout or ""
+    stderr = completed.stderr or ""
+    if stdout:
+        sys.stdout.write(stdout)
+        sys.stdout.flush()
+    if stderr:
+        sys.stderr.write(stderr)
+        sys.stderr.flush()
+
+    if completed.returncode != 0:
+        diagnostic = (stdout + ("\n" if stdout and stderr else "") + stderr).strip()
+        excerpt = diagnostic[-MAX_BUILD_OUTPUT_CHARS:] or "<build process returned no output>"
+        raise Pep517WheelBuildError(
+            f"PEP 517 build command failed with exit code {completed.returncode}: "
+            f"{' '.join(command)}\n"
+            f"--- build output (last {len(excerpt)} characters) ---\n{excerpt}"
+        )
+
     wheels = sorted(wheelhouse.glob("*.whl"))
     if len(wheels) != 1:
         raise Pep517WheelBuildError(
             "PEP 517 backend must produce exactly one wheel; "
             f"found {[wheel.name for wheel in wheels]}"
         )
-    return wheels[0]
+    wheel = wheels[0]
+    if not wheel.is_file() or wheel.stat().st_size <= 0:
+        raise Pep517WheelBuildError(
+            f"PEP 517 backend produced a missing or empty wheel artifact: {wheel}"
+        )
+    return wheel

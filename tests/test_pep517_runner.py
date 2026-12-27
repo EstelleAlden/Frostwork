@@ -1,4 +1,5 @@
 from pathlib import Path
+import subprocess
 
 import pytest
 
@@ -19,10 +20,14 @@ def test_runner_invokes_isolated_pip_wheel_and_returns_single_artifact(tmp_path,
     wheelhouse = tmp_path / "wheelhouse"
     captured = {}
 
-    def fake_run(command, *, env, check, text):
-        captured.update(command=command, env=env, check=check, text=text)
+    def fake_run(command, *, env, check, text, capture_output):
+        captured.update(
+            command=command, env=env, check=check, text=text,
+            capture_output=capture_output,
+        )
         output = Path(command[command.index("--wheel-dir") + 1])
         (output / "sample-1.0-py3-none-any.whl").write_bytes(b"wheel")
+        return subprocess.CompletedProcess(command, 0, stdout="build ok\\n", stderr="")
 
     monkeypatch.setattr(pep517_runner.subprocess, "run", fake_run)
     result = pep517_runner.build_isolated_pep517_wheel(
@@ -38,8 +43,9 @@ def test_runner_invokes_isolated_pip_wheel_and_returns_single_artifact(tmp_path,
         "--config-settings", "feature=true", str(project.resolve())
     ]
     assert captured["env"] == {"CC": "android-clang"}
-    assert captured["check"] is True
+    assert captured["check"] is False
     assert captured["text"] is True
+    assert captured["capture_output"] is True
 
 
 @pytest.mark.parametrize("artifacts", [(), ("first.whl", "second.whl")])
@@ -51,6 +57,7 @@ def test_runner_rejects_zero_or_multiple_wheels(tmp_path, monkeypatch, artifacts
         output = Path(command[command.index("--wheel-dir") + 1])
         for name in artifacts:
             (output / name).write_bytes(b"wheel")
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
 
     monkeypatch.setattr(pep517_runner.subprocess, "run", fake_run)
     with pytest.raises(pep517_runner.Pep517WheelBuildError, match="exactly one wheel"):
@@ -69,9 +76,10 @@ def test_runner_accepts_setup_py_only_project_with_pep517_fallback(tmp_path, mon
     )
     wheelhouse = tmp_path / "wheelhouse"
 
-    def fake_run(command, *, env, check, text):
+    def fake_run(command, *, env, check, text, capture_output):
         output = Path(command[command.index("--wheel-dir") + 1])
         (output / "legacy_sample-1.0-py3-none-any.whl").write_bytes(b"wheel")
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
 
     monkeypatch.setattr(pep517_runner.subprocess, "run", fake_run)
     result = pep517_runner.build_isolated_pep517_wheel(
@@ -126,3 +134,50 @@ def test_runner_rejects_stale_wheel_before_invoking_pip(tmp_path, monkeypatch):
             environment={},
         )
     assert not invoked
+
+
+
+def test_runner_preserves_compiler_output_when_build_fails(tmp_path, monkeypatch, capsys):
+    project = _make_project(tmp_path / "project")
+    wheelhouse = tmp_path / "wheelhouse"
+
+    def fake_run(command, **kwargs):
+        return subprocess.CompletedProcess(
+            command, 1, stdout="compiler started\\n", stderr="fatal error: missing header\\n"
+        )
+
+    monkeypatch.setattr(pep517_runner.subprocess, "run", fake_run)
+    with pytest.raises(
+        pep517_runner.Pep517WheelBuildError,
+        match="exit code 1.*fatal error: missing header",
+    ):
+        pep517_runner.build_isolated_pep517_wheel(
+            project=project,
+            wheelhouse=wheelhouse,
+            environment={},
+        )
+
+    output = capsys.readouterr()
+    assert "compiler started" in output.out
+    assert "fatal error: missing header" in output.err
+
+
+def test_runner_rejects_empty_wheel_artifact(tmp_path, monkeypatch):
+    project = _make_project(tmp_path / "project")
+    wheelhouse = tmp_path / "wheelhouse"
+
+    def fake_run(command, **kwargs):
+        output = Path(command[command.index("--wheel-dir") + 1])
+        (output / "empty-1.0-py3-none-any.whl").touch()
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(pep517_runner.subprocess, "run", fake_run)
+    with pytest.raises(
+        pep517_runner.Pep517WheelBuildError,
+        match="missing or empty wheel artifact",
+    ):
+        pep517_runner.build_isolated_pep517_wheel(
+            project=project,
+            wheelhouse=wheelhouse,
+            environment={},
+        )
