@@ -145,6 +145,7 @@ def test_collect_android_license_bundle_end_to_end_and_replaces_manifest_atomica
     records.append(_write_test_wheel(wheelhouse, "cffi", "2.1.1", "License-Expression", "MIT-0",
                                      requirements=('pycparser>=2.22; implementation_name != "PyPy"',),
                                      native_files=("_cffi_backend.so",)))
+    records.append(_write_test_wheel(wheelhouse, "pycparser", "3.12", "License-Expression", "BSD-3-Clause"))
     records.append(_write_test_wheel(wheelhouse, "curl_cffi", "0.17.1", "License-Expression", "MIT",
                                      requirements=("cffi>=2.1.1", "certifi>=2026.10.19"),
                                      native_files=("curl_cffi/_wrapper.abi3.so", "curl_cffi.libs/libc++_shared-test.so")))
@@ -265,13 +266,13 @@ def test_collect_android_license_bundle_end_to_end_and_replaces_manifest_atomica
     license_manifest = json.loads(result.read_text())
     assert updated["schema_version"] == 2
     assert updated["license_bundle"]["base_manifest_sha256"] == hashlib.sha256(original_bytes).hexdigest()
-    assert updated["dependency_closure"]["complete"] is False
-    assert updated["dependency_closure"]["unbundled_dependencies"] == ["pycparser"]
-    assert len(license_manifest["packages"]) == 6
-    assert [item["name"] for item in license_manifest["unbundled_dependencies"]] == ["pycparser"]
-    assert license_manifest["unbundled_dependencies"][0]["source"]["metadata_member"] == (
-        "pycparser-3.12/PKG-INFO"
-    )
+    assert updated["dependency_closure"]["complete"] is True
+    assert updated["dependency_closure"]["unbundled_dependencies"] == []
+    assert len(license_manifest["packages"]) == 7
+    assert [item["name"] for item in license_manifest["unbundled_dependencies"]] == []
+    pycparser = next(item for item in license_manifest["packages"] if item["normalized_name"] == "pycparser")
+    assert pycparser["version"] == "3.12"
+    assert pycparser["license_expression"] == "BSD-3-Clause"
     certifi = next(item for item in license_manifest["packages"] if item["normalized_name"] == "certifi")
     assert certifi["data_files"][0]["path_in_wheel"] == "certifi/cacert.pem"
     assert certifi["components"][0]["name"] == "Mozilla NSS CA certificate bundle"

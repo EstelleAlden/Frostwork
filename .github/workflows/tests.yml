@@ -449,6 +449,7 @@ jobs:
             --upstream-wheel "$MARKUPSAFE_ANDROID_WHEEL" \
             --upstream-wheel "$CERTIFI_ANDROID_WHEEL" \
             --upstream-wheel "$CURL_CFFI_ANDROID_WHEEL" \
+            --upstream-wheel "$PYCPARSER_ANDROID_WHEEL" \
             --output-dir "$RUNNER_TEMP/android-wheelhouse" \
             --python-minor "${{ matrix.python-minor }}" --api 24 \
             --runtime-lock "${{ matrix.lock }}" \
