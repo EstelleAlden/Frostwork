@@ -73,6 +73,9 @@ def _frostwork_android_build_extension(self, ext):
     ext.include_dirs = list(target_includes)
     ext.library_dirs = list(target_libraries)
     ext.runtime_library_dirs = []
+    # Brotli encoder calls log2(); Android exposes it through libm.
+    # setuptools appends ext.libraries after object files, preserving linker order.
+    ext.libraries = list(ext.libraries or []) + ["m"]
     return _original_frostwork_build_extension(self, ext)
 
 BuildExt.build_extension = _frostwork_android_build_extension
