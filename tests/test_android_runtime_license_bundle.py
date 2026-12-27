@@ -86,6 +86,12 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     assert compiler_rt[0]["attribution_file_ids"] == ["llvm-compiler-rt-credits"]
     assert compiler_rt[0]["redistribution_status"] == "unconfirmed"
     assert "not confirmed" in compiler_rt[0]["linkage_status"]
+    assert any(
+        "absolute /usr/local/lib RUNPATH" in item
+        and "sqlite-3.53.4-0" in item
+        and "search_path_review_status" in item
+        for item in manifest["audit_followups"]
+    )
     compiler_rt_license = next(
         item for item in manifest["license_files"] if item["id"] == "llvm-compiler-rt-license"
     )
