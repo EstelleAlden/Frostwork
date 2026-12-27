@@ -171,13 +171,21 @@ def _xpath_values(root, selector: str, parser="browser"):
                         values.append(child.tail)
             return values
 
-        attr = re.search(r"/@([A-Za-z_][\w:.-]*)$", expression)
+        # Distinguish /@ (direct child attribute) from //@ (descendant-or-self).
+        attr = re.search(r"(//@|/@)([A-Za-z_][\w:.-]*)$", expression)
         if attr:
-            parent_path, name = expression[:attr.start()], attr.group(1)
-            if parent_path == "//":
-                parent_path = "//*"
-            if parent_path.endswith("//"):
-                parent_path += "*"
+            parent_path, separator, name = (
+                expression[:attr.start()],
+                attr.group(1),
+                attr.group(2),
+            )
+            if separator == "//":
+                # //@id means all descendant elements; //div//@id also includes div.
+                parent_path = (
+                    f"{parent_path}/descendant-or-self::*"
+                    if parent_path
+                    else "//*"
+                )
             owners = [node for node in evaluate(parent_path) if _is_element(node)]
             return [
                 node.attrib[name]

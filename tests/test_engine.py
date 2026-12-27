@@ -24,6 +24,21 @@ def test_primitive_extract_accepts_bytes_and_explicit_syntax():
     assert columns == [["First", "Second"], ["/one", "/two"]]
 
 
+def test_xpath_attribute_axis_handles_descendant_and_direct_child_paths():
+    html = """<html><body>
+    <div id="outer"><span id="inner"></span></div>
+    <p id="sibling"></p>
+    </body></html>"""
+
+    assert extract(html, [("//@id", "xpath")]) == [
+        ["outer", "inner", "sibling"]
+    ]
+    assert extract(html, [("//div/@id", "xpath")]) == [["outer"]]
+    assert extract(html, [("//div//@id", "xpath")]) == [
+        ["outer", "inner"]
+    ]
+
+
 def test_primitive_extract_rejects_mapping_and_bare_selector_string():
     with pytest.raises(TypeError):
         extract(HTML, {"title": "h2::text"})
