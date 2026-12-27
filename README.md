@@ -14,6 +14,7 @@ The original Frostwork concept and overall project direction were proposed by th
 
 
 - **Frostwork source repository:** [EstelleAlden/Frostwork](https://github.com/EstelleAlden/Frostwork)
+- - **Cpython Android application:** [EstelleAlden/Cpython](https://github.com/EstelleAlden/Cpython)
 - **DroidPy Android application:** [EstelleAlden/DroidPy](https://github.com/EstelleAlden/DroidPy)
 - **Termux Android terminal and Linux environment:** [Termux app project](https://github.com/termux/termux-app)
 - **Termux package recipes and package repository:** [termux/termux-packages](https://github.com/termux/termux-packages)
