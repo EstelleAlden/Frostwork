@@ -2,7 +2,7 @@
 
 **A pure-Python HTML navigation, encoding, and extraction compatibility layer for DroidPy's Android-first Python runtime.**
 
-Frostwork is an independently maintained Python project. It provides the HTML navigation and extraction layer used by DroidPy's crawler workflows, while also developing a separate Android ARM64 native-wheel build and compatibility backend.
+Frostwork is an independently maintained Python project with two deliberately separate capabilities: a pure-Python HTML navigation, encoding and extraction library, and an Android ARM64 native-package build and compatibility platform. The build platform turns eligible third-party source distributions into ABI-specific wheels for official Android CPython; it does not add native compilation requirements to Frostwork's own HTML core.
 
 The first recovered implementation came from DroidPy's pure-Python compatibility layer, originally added on 2026-11-25 and incrementally fixed through 2026-11-25. This repository preserves that implementation as the starting point; it does **not** claim full feature or performance parity with every upstream Frostwork release.
 
@@ -45,7 +45,9 @@ The repository includes `setup_android_alias.py` to build a **local-only** `fros
 - Keep unsupported selector behavior explicit instead of silently returning misleading results.
 - Maintain a portable test suite that runs outside Android as well as in DroidPy's CI, including real w3lib, Scrapy/Parsel, requests, httpx, and BeautifulSoup smoke tests.
 - Evolve the API and compatibility matrix independently from the DroidPy application.
-- Develop a reproducible Android ARM64 native-wheel build path for third-party packages that need compiled extensions, without making Frostwork's own core depend on native compilation.
+- Provide a reproducible Android ARM64 native-package build platform for eligible third-party packages that need compiled extensions, without making Frostwork's own core depend on native compilation.
+- Build and audit C/C++ and Rust-backed packages through their upstream packaging systems (including PEP 517, NDK Clang/LLD, Cargo, Maturin/PyO3 and setuptools-rust where required), rather than embedding compilers into the runtime or package installer.
+- Produce ABI-specific wheels plus machine-readable provenance, dependency and ELF compatibility manifests for the consuming runtime.
 
 ## Current status
 
@@ -66,7 +68,23 @@ Implemented today:
 - Explicit `UnsupportedSelector` errors for unsupported syntax.
 - `strict=False` extraction that preserves supported fields and returns empty values for unsupported selectors.
 
-Not yet implemented: full browser/upstream selector parity, upstream chardetng-equivalent encoding detection, full upstream Frostwork validation and web-poet APIs, streaming parsing, or native-parser performance. See [Compatibility](docs/COMPATIBILITY.md) and [Roadmap](docs/ROADMAP.md).
+Not yet implemented: full browser/upstream selector parity, upstream chardetng-equivalent encoding detection, full upstream Frostwork validation and web-poet APIs, streaming parsing, or native-parser performance. The Android native build backend is a separate capability and is described below; its current CI evidence does not certify every native package or a physical ARM64 device. See [Compatibility](docs/COMPATIBILITY.md) and [Roadmap](docs/ROADMAP.md).
+
+### Android native build platform — current CI evidence
+
+The backend now exercises a reproducible Android ARM64 build lane for official CPython **3.14.11** and **3.15.3**, targeting `aarch64-linux-android`, `arm64-v8a`, Bionic and the interpreter-advertised **Android API 24** wheel platform tag (`android_24_arm64_v8a`). The toolchain manifests pin Android NDK **r30 (30.0.16248370)** and the Rust Android target.
+
+The successful CI build covers these real build paths:
+
+- C and C++ extension compilation with Android NDK Clang/clang++ and ELF auditing (including a C++17 probe extension).
+- CFFI extension build and linkage against the pinned Android libffi.
+- Upstream PyYAML/LibYAML source build through PEP 517.
+- Rust-backed PyO3/Maturin source build through isolated PEP 517.
+- Rust-backed bcrypt source build through setuptools-rust / PEP 517.
+- Installation and runtime exercise of the resulting Android wheels and their dependencies in the managed official-CPython Android testbed.
+- Upstream Android wheel verification and runtime checks for curl-cffi 0.17.1 and MarkupSafe 3.0.4.
+
+The latest API 24 CI run completed the native-backend test group with **133 passed** for each of CPython 3.14 and 3.15, then assembled and uploaded separate wheelhouse artifacts for both versions. These results establish the listed build and test paths only; they do not imply that arbitrary C/C++/Rust projects will build without package-specific recipes or patches.
 
 ## Dependencies explained
 
@@ -179,7 +197,7 @@ print(item.to_dict())
 
 ## Official Android CPython direction
 
-The long-term DroidPy runtime target is the official CPython Android `aarch64-linux-android` distribution, initially pinned to a Python 3.14 maintenance release. The official Android package is an embeddable runtime loaded by the Android app through JNI; it is not a drop-in Termux `python` executable.
+The long-term DroidPy runtime target is the official CPython Android `aarch64-linux-android` distribution. The current native-build CI matrix exercises official CPython 3.14.11 and 3.15.3 Android embeddable runtimes. The official Android package is an embeddable runtime loaded by the Android app through JNI; it is not a drop-in Termux `python` executable.
 
 DroidPy will migrate in stages and keep its Termux shell/PTY separate from the Python engine during the transition.
 
@@ -204,14 +222,14 @@ The current documented build baseline uses:
 - **Python packaging backend:** [setuptools](https://github.com/pypa/setuptools), [wheel](https://github.com/pypa/wheel), and [PEP 517](https://peps.python.org/pep-0517/) build isolation.
 - **Optional native-language toolchains:** Rust/Cargo or other project-specific build tools only when a third-party package actually requires them. They are not requirements for Frostwork's own core.
 
-The documented initial wheel target is Android API 29 / `arm64-v8a`, with NDK r30 LTS as the pinned build baseline. Exact versions and hashes are recorded in the toolchain manifests and CI recipes, not inferred from the Android version of a user's phone.
+The current wheel target is Android API 24 / `arm64-v8a` (`android_24_arm64_v8a`), matching the platform compatibility reported by the exact official CPython Android runtimes. The pinned build baseline is Android NDK r30 LTS (`30.0.16248370`). Exact CPython archive versions and hashes, NDK revision, ABI, Rust target and build inputs are recorded in `toolchains/android-arm64-cpython-3.14.json`, `toolchains/android-arm64-cpython-3.15.json` and the CI recipes; they are not inferred from a phone's Android version.
 
 Important compatibility rules:
 
 - A Linux `manylinux` wheel, generic `linux_aarch64` wheel, or Termux wheel must not be relabeled as an Android wheel.
 - A Termux native `.so` must not be copied into official CPython Android's site-packages unless the ABI, linkage and runtime API have been independently verified.
 - Native wheels must match the exact CPython version/SOABI, Android ABI/API target and Bionic-compatible dependency set.
-- A successful CI testbed run is not the same as physical-device certification. The managed ARM64-targeted test app may run through x86_64 emulator translation; physical ARM64 validation is tracked separately.
+- A successful CI testbed run is not the same as physical-device certification. The current runtime-probe evidence explicitly reports `execution_mode: translated_or_emulated`, with an x86_64 host machine and an AArch64 Android target. It verifies the official runtime's reported Android API 24 ABI facts and exercises the built wheels in the managed testbed, but it is not a native ARM64-host execution result or physical ARM64 handset certification. Physical-device validation and DroidPy package-flow integration remain separate gates.
 
 See [Android CPython backend](docs/ANDROID_CPYTHON_BACKEND.md) for the build contract and [Android package scope](docs/ANDROID_PACKAGE_SCOPE.md) for package-by-package status.
 
