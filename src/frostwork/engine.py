@@ -179,7 +179,7 @@ def _xpath_values(root, selector: str, parser="browser"):
                 attr.group(1),
                 attr.group(2),
             )
-            if separator == "//":
+            if separator == "//@":
                 # //@id means all descendant elements; //div//@id also includes div.
                 parent_path = (
                     f"{parent_path}/descendant-or-self::*"
