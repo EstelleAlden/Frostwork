@@ -33,6 +33,7 @@ RUNTIME_POLICIES: dict[str, dict[str, Any]] = {
         "android_build_script_blob_sha1": "6808fe14aaa4c3bdca2476f2d431691fbb5296d9",
         "doc_license_source": "CPython-3.14.11-Doc-license.rst",
         "doc_license_blob_sha1": "56073c9118f672e29917f0eaea7073edf253d884",
+        "doc_license_section_count": 23,
         "blake2_notice_source": "CPython-3.14.11-BLAKE2-CC0-NOTICE.txt",
         "blake2_notice_blob_sha1": "957fa73f686180b287050f0f7e95b34ac4c81cbf",
         "blake2_notice_license_header_blob_sha1": "d5231ea8db2ba5b7b1f833e32bb292b8b85e2705",
@@ -47,6 +48,7 @@ RUNTIME_POLICIES: dict[str, dict[str, Any]] = {
         "android_build_script_blob_sha1": "ee19f53e8971b9575903a1bd9798399ee1c63cc6",
         "doc_license_source": "CPython-3.15.3-Doc-license.rst",
         "doc_license_blob_sha1": "851911cbda8840effff81799f242c3f7127b54f0",
+        "doc_license_section_count": 25,
         "blake2_notice_source": "CPython-3.15.3-BLAKE2-CC0-NOTICE.txt",
         "blake2_notice_blob_sha1": "5ea64cb28885db9ff90430be2a2eb1c6e1669379",
         "blake2_notice_license_header_blob_sha1": "02477e8637811ab0ee1cc1e6a98f160f852b6d28",
@@ -534,6 +536,44 @@ def _license_file_specs(policy: dict[str, Any]) -> list[dict[str, Any]]:
     return specs
 
 
+
+def _extract_cpython_doc_license_sections(document: str) -> list[str]:
+    """Return the pinned CPython incorporated-software notice headings."""
+    lines = document.splitlines()
+    section_title = "Licenses and Acknowledgements for Incorporated Software"
+    title_index = next(
+        (
+            index
+            for index, line in enumerate(lines[:-1])
+            if line.strip() == section_title
+            and lines[index + 1].strip()
+            and set(lines[index + 1].strip()) == {"="}
+        ),
+        None,
+    )
+    if title_index is None:
+        raise RuntimeLicenseBundleError(
+            "CPython incorporated-software license section is missing"
+        )
+
+    headings: list[str] = []
+    for index in range(title_index + 2, len(lines) - 1):
+        heading = lines[index].strip()
+        underline = lines[index + 1].strip()
+        if (
+            heading
+            and underline
+            and set(underline) == {"-"}
+            and len(underline) >= len(heading)
+        ):
+            headings.append(heading)
+
+    if not headings:
+        raise RuntimeLicenseBundleError(
+            "CPython incorporated-software license headings are missing"
+        )
+    return headings
+
 def _build_notices(
     *,
     cpython_version: str,
@@ -763,6 +803,36 @@ def collect_android_runtime_license_bundle(
                 "purpose": "build Frostwork Android native wheels against the official CPython runtime ABI; not the official runtime's compiler toolchain",
             },
             "components": components,
+            "cpython_doc_license_inventory": {
+                "source": {
+                    "repository": "python/cpython",
+                    "ref": policy["cpython_ref"],
+                    "path": "Doc/license.rst",
+                    "git_blob_sha1": policy["doc_license_blob_sha1"],
+                },
+                "section_count": len(
+                    _extract_cpython_doc_license_sections(
+                        (source_root / policy["doc_license_source"]).read_text(encoding="utf-8")
+                    )
+                ),
+                "sections": [
+                    {
+                        "heading": heading,
+                        "reconciliation_status": (
+                            "documentation_notice_preserved; runtime inclusion and "
+                            "per-component license reconciliation pending"
+                        ),
+                    }
+                    for heading in _extract_cpython_doc_license_sections(
+                        (source_root / policy["doc_license_source"]).read_text(encoding="utf-8")
+                    )
+                ],
+                "coverage_note": (
+                    "CPython explicitly describes this incorporated-software list as incomplete; "
+                    "this inventory tracks documented headings and does not establish complete "
+                    "runtime provenance or redistribution clearance."
+                ),
+            },
             "toolchain_components": [
                 {
                     "name": "LLVM compiler-rt runtime builtins",
@@ -815,6 +885,7 @@ def collect_android_runtime_license_bundle(
                 "Review the absolute /usr/local/lib RUNPATH on libsqlite3.so and libsqlite3_python.so in the official runtime ELF audit. The pinned BeeWare sqlite-3.53.4-0 recipe configures SQLite without --prefix and overrides prefix only during make install; confirm the intended runtime search path in a corrected upstream build before clearing search_path_review_status.",
                 "Confirm Android platform-provided libraries are not copied into the runtime payload and record their platform license provenance.",
                 "Review CPython Doc/license.rst together with per-file source headers; CPython describes its incorporated-software list as incomplete.",
+                "Reconcile every version-specific Doc/license.rst incorporated-software heading against the exact Android runtime payload, source provenance, license expression, and required attribution; the manifest inventory is not a clearance decision.",
             ],
         }
         manifest_bytes = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")

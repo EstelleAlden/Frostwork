@@ -34,6 +34,26 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     manifest = json.loads(result.read_text(encoding="utf-8"))
     assert manifest["runtime"]["version"] == version
     assert manifest["source_commit"] == "a" * 40
+    inventory = manifest["cpython_doc_license_inventory"]
+    assert inventory["section_count"] == (23 if version == "3.14.11" else 25)
+    assert len(inventory["sections"]) == inventory["section_count"]
+    assert inventory["source"]["path"] == "Doc/license.rst"
+    assert inventory["source"]["git_blob_sha1"] == (
+        "56073c9118f672e29917f0eaea7073edf253d884"
+        if version == "3.14.11"
+        else "851911cbda8840effff81799f242c3f7127b54f0"
+    )
+    assert all(
+        item["reconciliation_status"]
+        == "documentation_notice_preserved; runtime inclusion and per-component license reconciliation pending"
+        for item in inventory["sections"]
+    )
+    section_names = {item["heading"] for item in inventory["sections"]}
+    if version == "3.15.3":
+        assert {"Profiling module", "Pixi packages"} <= section_names
+    else:
+        assert not {"Profiling module", "Pixi packages"} & section_names
+    assert "does not establish complete runtime provenance" in inventory["coverage_note"]
     assert len(manifest["license_files"]) == 18
     assert manifest["license_bundle"]["file_count"] == len(manifest["license_files"])
     assert manifest["license_bundle"]["total_size_bytes"] > 0
