@@ -280,4 +280,7 @@ def test_collect_android_license_bundle_end_to_end_and_replaces_manifest_atomica
         assert hashlib.sha256(path.read_bytes()).hexdigest() == record["sha256"]
     notices = wheelhouse / "THIRD_PARTY_NOTICES.txt"
     assert notices.is_file() and notices.stat().st_size > 0
-    assert "Mozilla NSS CA certificate bundle" in notices.read_text()
+    notice_text = notices.read_text()
+    assert "Mozilla NSS CA certificate bundle" in notice_text
+    assert "licenses/bcrypt-crates/demo-crate-1.0.0/LICENSE" in notice_text
+    assert "licenses/libffi/" in notice_text
