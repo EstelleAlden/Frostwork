@@ -49,6 +49,9 @@ CURL_IMPERSONATE_NDK_RELEASE = "r26d"
 CURL_CFFI_NDK_RELEASE = "r27d"
 CURL_CFFI_ANDROID_API = 24
 BORINGSSL_COMMIT = "156c7b75ae9b8c3b3f847acf264f17594c3859fb"
+CERTIFI_SOURCE_COMMIT = "662df63d4a51e23e6b9c18e0b6c3b65f3d7a4c7e"
+CERTIFI_SOURCE_TAG = "2026.10.19"
+CERTIFI_CA_BUNDLE_SOURCE = "https://github.com/certifi/python-certifi/blob/2026.10.19/certifi/cacert.pem"
 
 FIAT_LICENSE_BLOB_SHA1 = "3bc4b882eb49636a5d0a154867a8325becbff0ab"
 FIAT_AUTHORS_BLOB_SHA1 = "b67f8f97c1585893b44d009ee717b341f79d4ead"
@@ -436,6 +439,19 @@ def _read_wheel_license_record(
                     "sha256": _sha256_bytes(data),
                 })
             requirements = message.get_all("Requires-Dist", [])
+            data_files = []
+            if normalized_name == "certifi":
+                ca_bundle_path = "certifi/cacert.pem"
+                if ca_bundle_path not in names:
+                    raise LicenseBundleError("certifi wheel is missing its Mozilla NSS CA bundle")
+                ca_bundle_data = archive.read(ca_bundle_path)
+                if not ca_bundle_data:
+                    raise LicenseBundleError("certifi Mozilla NSS CA bundle is empty")
+                data_files.append({
+                    "path_in_wheel": ca_bundle_path,
+                    "size_bytes": len(ca_bundle_data),
+                    "sha256": _sha256_bytes(ca_bundle_data),
+                })
     except (OSError, zipfile.BadZipFile, UnicodeDecodeError) as exc:
         raise LicenseBundleError("cannot inspect wheel {}: {}".format(filename, exc)) from exc
     active_requirements = [
@@ -453,6 +469,7 @@ def _read_wheel_license_record(
         "metadata_license_value": raw_license,
         "license_files": license_files,
         "native_binaries": native_binaries,
+        "data_files": data_files,
         "requires_dist": requirements,
         "active_requirements": active_requirements,
         "components": [],
@@ -932,6 +949,8 @@ def _build_notices(
         ))
         for license_file in package["license_files"]:
             lines.append("  Wheel license: {}".format(license_file["path_in_wheel"]))
+        for data_file in package.get("data_files", []):
+            lines.append("  Bundled data: {}".format(data_file["path_in_wheel"]))
         for component in package["components"]:
             lines.append(
                 "  Component: {} {} — {} — {}".format(
@@ -945,6 +964,8 @@ def _build_notices(
                 lines.append("    License: {}".format(license_file["path"]))
             for attribution_file in component.get("attribution_files", []):
                 lines.append("    Attribution: {}".format(attribution_file["path"]))
+            for data_file in component.get("data_files", []):
+                lines.append("    Bundled data: {}".format(data_file["path_in_wheel"]))
         lines.append("")
     if unbundled:
         lines.extend(["Unbundled runtime dependencies:", ""])
@@ -1032,6 +1053,8 @@ def collect_android_license_bundle(
         raise LicenseBundleError("refusing to overwrite an existing license bundle output")
     cargo_home_path = Path(cargo_home or os.environ.get("CARGO_HOME") or (Path.home() / ".cargo")).resolve()
     source_artifacts = [
+        {"name": "certifi", "version": CERTIFI_SOURCE_TAG, "source_commit": CERTIFI_SOURCE_COMMIT,
+         "source_url": CERTIFI_CA_BUNDLE_SOURCE, "wheel_sha256": by_name["certifi"].get("sha256")},
         {"name": "libffi", "version": "3.4.4", "url": LIBFFI_SOURCE_URL, "sha256": LIBFFI_SHA256},
         {"name": "LibYAML", "version": "0.2.6", "url": LIBYAML_SOURCE_URL, "sha256": LIBYAML_SHA256},
         {"name": "bcrypt", "version": "5.1.0", "url": BCRYPT_SOURCE_URL, "sha256": BCRYPT_SHA256},
@@ -1048,6 +1071,25 @@ def collect_android_license_bundle(
             package = _read_wheel_license_record(wheelhouse_dir, by_name[normalized], set(by_name))
             packages.append(package)
         by_package = {package["normalized_name"]: package for package in packages}
+        certifi = by_package["certifi"]
+        certifi["components"].append({
+            "name": "Mozilla NSS CA certificate bundle",
+            "version": CERTIFI_SOURCE_TAG,
+            "license_expression": "MPL-2.0",
+            "linked": False,
+            "linkage_status": "bundled-data",
+            "source": {
+                "project": "certifi/python-certifi",
+                "tag": CERTIFI_SOURCE_TAG,
+                "commit": CERTIFI_SOURCE_COMMIT,
+                "url": CERTIFI_CA_BUNDLE_SOURCE,
+                "derived_from": "Mozilla NSS certdata.txt as documented by the certifi LICENSE",
+                "mozilla_source_revision": "not pinned in the certifi release metadata",
+            },
+            "license_files": certifi["license_files"],
+            "data_files": certifi["data_files"],
+            "binary_files": [],
+        })
 
         libffi_license, libffi_member = _read_tar_member_by_basename(Path(libffi_source_archive), "LICENSE")
         verify_sha256(Path(libffi_source_archive), LIBFFI_SHA256)
@@ -1219,6 +1261,7 @@ def collect_android_license_bundle(
             "directory": "licenses",
             "file_count": len(external_files),
             "total_size_bytes": sum(item["size_bytes"] for item in external_files),
+            "base_manifest_sha256": original_manifest_sha,
         }
         updated_manifest["dependency_closure"] = {
             "complete": not bool(unbundled),
@@ -1236,7 +1279,6 @@ def collect_android_license_bundle(
             (bundle_root, wheelhouse_dir / "licenses"),
             (license_manifest_temp, wheelhouse_dir / "license-manifest.json"),
             (notices_temp, wheelhouse_dir / "THIRD_PARTY_NOTICES.txt"),
-            (updated_manifest_temp, manifest_path),
         ]
         for source, destination in destinations:
             if destination.exists() or destination.is_symlink():
@@ -1248,8 +1290,24 @@ def collect_android_license_bundle(
                     raise LicenseBundleError("license bundle directory is empty after write")
             elif not destination.is_file() or destination.stat().st_size <= 0:
                 raise LicenseBundleError("license bundle output missing or empty after write: {}".format(destination))
+        # Replace the existing wheelhouse manifest last; restore it if post-write validation fails.
+        original_manifest_backup = temp_root / "wheelhouse-manifest.original.json"
+        original_manifest_backup.write_bytes(original_manifest_bytes)
+        if not original_manifest_backup.is_file() or original_manifest_backup.stat().st_size != len(original_manifest_bytes):
+            raise LicenseBundleError("could not preserve the original wheelhouse manifest")
+        os.replace(updated_manifest_temp, manifest_path)
+        staged.append(manifest_path)
+        if not manifest_path.is_file() or manifest_path.stat().st_size <= 0:
+            raise LicenseBundleError("updated wheelhouse manifest is missing or empty after replacement")
         return wheelhouse_dir / "license-manifest.json"
     except Exception:
+        if manifest_path in staged:
+            restore_path = temp_root / "wheelhouse-manifest.restore.json"
+            restore_path.write_bytes(original_manifest_bytes)
+            if not restore_path.is_file() or restore_path.stat().st_size != len(original_manifest_bytes):
+                raise LicenseBundleError("failed to stage original wheelhouse manifest for rollback")
+            os.replace(restore_path, manifest_path)
+            staged.remove(manifest_path)
         for path in reversed(staged):
             if path.is_dir() and not path.is_symlink():
                 shutil.rmtree(path, ignore_errors=True)

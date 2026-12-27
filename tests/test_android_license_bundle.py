@@ -92,3 +92,192 @@ def test_curl_dependency_policy_marks_android_cares_unlinked():
     assert cares["linkage_status"] == "not-linked"
     assert "ENABLE_ARES=OFF" in cares["reason"]
     assert all(item["linked"] for item in bundle.CURL_COMPONENTS if item["name"] != "c-ares")
+
+
+
+def _write_tar(path, files):
+    with tarfile.open(path, "w:gz") as archive:
+        for name, data in files.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+    assert path.is_file() and path.stat().st_size > 0
+    return path
+
+
+def _write_test_wheel(directory, name, version, license_field, license_value, requirements=(), native_files=(), data_files=()):
+    dist_info = "{}-{}.dist-info".format(name.replace("-", "_"), version)
+    filename = "{}-{}-test.whl".format(name.replace("-", "_"), version)
+    path = directory / filename
+    metadata = [
+        "Metadata-Version: 2.4",
+        "Name: {}".format(name),
+        "Version: {}".format(version),
+        "{}: {}".format(license_field, license_value),
+        "License-File: LICENSE",
+    ]
+    metadata.extend("Requires-Dist: {}".format(value) for value in requirements)
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(dist_info + "/METADATA", "\n".join(metadata) + "\n")
+        archive.writestr(dist_info + "/licenses/LICENSE", (name + " license text").encode())
+        for member in native_files:
+            archive.writestr(member, b"ELF fixture")
+        for member in data_files:
+            archive.writestr(member, b"Mozilla CA bundle fixture")
+    return {
+        "name": name,
+        "version": version,
+        "filename": filename,
+        "size_bytes": path.stat().st_size,
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "native_extensions": list(native_files),
+    }
+
+
+def test_collect_android_license_bundle_end_to_end_and_replaces_manifest_atomically(tmp_path, monkeypatch):
+    wheelhouse = tmp_path / "wheelhouse"
+    wheelhouse.mkdir()
+    records = []
+    records.append(_write_test_wheel(wheelhouse, "bcrypt", "5.1.0", "License", "Apache-2.0",
+                                     native_files=("bcrypt/_bcrypt.abi3.so",)))
+    records.append(_write_test_wheel(wheelhouse, "certifi", "2026.10.19", "License", "MPL-2.0",
+                                     data_files=("certifi/cacert.pem",)))
+    records.append(_write_test_wheel(wheelhouse, "cffi", "2.1.1", "License-Expression", "MIT-0",
+                                     requirements=('pycparser>=2.22; implementation_name != "PyPy"',),
+                                     native_files=("_cffi_backend.so",)))
+    records.append(_write_test_wheel(wheelhouse, "curl_cffi", "0.17.1", "License-Expression", "MIT",
+                                     requirements=("cffi>=2.1.1", "certifi>=2026.10.19"),
+                                     native_files=("curl_cffi/_wrapper.abi3.so", "curl_cffi.libs/libc++_shared-test.so")))
+    records.append(_write_test_wheel(wheelhouse, "MarkupSafe", "3.0.4", "License-Expression", "BSD-3-Clause",
+                                     native_files=("markupsafe/_speedups.so",)))
+    records.append(_write_test_wheel(wheelhouse, "PyYAML", "6.0.4", "License", "MIT",
+                                     native_files=("yaml/_yaml.so",)))
+
+    manifest = {
+        "schema_version": 1,
+        "source_commit": "a" * 40,
+        "target": {
+            "platform": "android",
+            "android_abi": "arm64-v8a",
+            "runtime_minimum_api": 24,
+            "wheel_build_api": 24,
+            "python_minor": "3.15",
+            "cpython_version": "3.15.3",
+        },
+        "runtime": {"version": "3.15.3", "archive_sha256": "b" * 64},
+        "toolchain": {"ndk_revision": "30.0.16248370"},
+        "wheels": records,
+    }
+    manifest_path = wheelhouse / "wheelhouse-manifest.json"
+    original_bytes = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
+    manifest_path.write_bytes(original_bytes)
+
+    libffi = _write_tar(tmp_path / "libffi.tar.gz", {
+        "libffi-3.4.4/LICENSE": b"MIT License\nPermission is hereby granted.",
+        "libffi-3.4.4/LICENSE-BUILDTOOLS": b"GNU GENERAL PUBLIC LICENSE\nVersion 2, June 1991",
+    })
+    libyaml = _write_tar(tmp_path / "libyaml.tar.gz", {
+        "libyaml-0.2.6/License": b"MIT License\nPermission is hereby granted.",
+    })
+    crate_bytes = b"demo-crate-1.0.0 registry archive"
+    crate_sha = hashlib.sha256(crate_bytes).hexdigest()
+    cargo_home = tmp_path / "cargo"
+    cache = cargo_home / "registry/cache/index.crates.io-123"
+    source_root = cargo_home / "registry/src/index.crates.io-123/demo-crate-1.0.0"
+    cache.mkdir(parents=True)
+    source_root.mkdir(parents=True)
+    (cache / "demo-crate-1.0.0.crate").write_bytes(crate_bytes)
+    (source_root / "Cargo.toml").write_text('[package]\nname="demo-crate"\nversion="1.0.0"\nlicense="MIT OR Apache-2.0"\n')
+    (source_root / "LICENSE").write_text("MIT OR Apache-2.0 license fixture")
+    cargo_lock = (
+        '[[package]]\nname = "bcrypt-rust"\nversion = "0.1.0"\n\n'
+        '[[package]]\nname = "demo-crate"\nversion = "1.0.0"\n'
+        'source = "' + bundle._CARGO_REGISTRY_SOURCE + '"\nchecksum = "' + crate_sha + '"\n'
+    )
+    bcrypt = _write_tar(tmp_path / "bcrypt.tar.gz", {
+        "bcrypt-5.1.0/src/_bcrypt/Cargo.lock": cargo_lock.encode(),
+        "bcrypt-5.1.0/src/_bcrypt/Cargo.toml": b'[package]\nname="bcrypt-rust"\nversion="0.1.0"\n',
+    })
+    pycparser = _write_tar(tmp_path / "pycparser.tar.gz", {
+        "pycparser-3.12/PKG-INFO": b"Metadata-Version: 2.1\nName: pycparser\nVersion: 3.12\nLicense: BSD-3-Clause\n",
+        "pycparser-3.12/LICENSE": b"BSD 3-Clause License\nRedistribution and use in source and binary forms...",
+    })
+    curl_asset = _write_tar(tmp_path / "curl-impersonate.tar.gz", {
+        "licenses/" + item["member"]: ("license for " + item["name"]).encode()
+        for item in bundle.CURL_COMPONENTS
+    })
+
+    monkeypatch.setattr(bundle, "LIBFFI_SHA256", hashlib.sha256(libffi.read_bytes()).hexdigest())
+    monkeypatch.setattr(bundle, "LIBYAML_SHA256", hashlib.sha256(libyaml.read_bytes()).hexdigest())
+    monkeypatch.setattr(bundle, "BCRYPT_SHA256", hashlib.sha256(bcrypt.read_bytes()).hexdigest())
+    monkeypatch.setattr(bundle, "PYCPARSER_SHA256", hashlib.sha256(pycparser.read_bytes()).hexdigest())
+    monkeypatch.setattr(bundle, "CURL_IMPERSONATE_ASSET_SHA256", hashlib.sha256(curl_asset.read_bytes()).hexdigest())
+
+    def fake_download(url, expected_sha256, destination):
+        destination.write_bytes(curl_asset.read_bytes())
+        assert destination.is_file() and destination.stat().st_size == curl_asset.stat().st_size
+        assert hashlib.sha256(destination.read_bytes()).hexdigest() == expected_sha256
+        return destination
+
+    def fake_cargo_metadata(manifest_path, cargo_home_path):
+        root_id = "path+file:///tmp/bcrypt#bcrypt-rust@0.1.0"
+        dep_id = "registry+https://github.com/rust-lang/crates.io-index#demo-crate@1.0.0"
+        return {
+            "resolve": {
+                "root": root_id,
+                "nodes": [{"id": root_id}, {"id": dep_id}],
+            },
+            "packages": [
+                {
+                    "id": root_id,
+                    "name": "bcrypt-rust",
+                    "version": "0.1.0",
+                    "source": None,
+                    "license": None,
+                    "manifest_path": str(manifest_path),
+                },
+                {
+                    "id": dep_id,
+                    "name": "demo-crate",
+                    "version": "1.0.0",
+                    "source": bundle._CARGO_REGISTRY_SOURCE,
+                    "license": "MIT OR Apache-2.0",
+                    "license_file": None,
+                    "manifest_path": str(source_root / "Cargo.toml"),
+                },
+            ],
+        }
+
+    monkeypatch.setattr(bundle, "download_verified_source", fake_download)
+    monkeypatch.setattr(bundle, "_run_cargo_metadata", fake_cargo_metadata)
+
+    result = bundle.collect_android_license_bundle(
+        wheelhouse,
+        libffi_source_archive=libffi,
+        libyaml_source_archive=libyaml,
+        bcrypt_source_archive=bcrypt,
+        pycparser_source_archive=pycparser,
+        cargo_home=cargo_home,
+    )
+    assert result.is_file() and result.stat().st_size > 0
+    updated = json.loads(manifest_path.read_text())
+    license_manifest = json.loads(result.read_text())
+    assert updated["schema_version"] == 2
+    assert updated["license_bundle"]["base_manifest_sha256"] == hashlib.sha256(original_bytes).hexdigest()
+    assert updated["dependency_closure"]["complete"] is False
+    assert updated["dependency_closure"]["unbundled_dependencies"] == ["pycparser"]
+    assert len(license_manifest["packages"]) == 6
+    assert [item["name"] for item in license_manifest["unbundled_dependencies"]] == ["pycparser"]
+    certifi = next(item for item in license_manifest["packages"] if item["normalized_name"] == "certifi")
+    assert certifi["data_files"][0]["path_in_wheel"] == "certifi/cacert.pem"
+    assert certifi["components"][0]["name"] == "Mozilla NSS CA certificate bundle"
+    assert any(item["name"] == "demo-crate" for item in next(
+        item for item in license_manifest["packages"] if item["normalized_name"] == "bcrypt"
+    )["components"])
+    for record in license_manifest["external_license_files"]:
+        path = wheelhouse / record["path"]
+        assert path.is_file() and path.stat().st_size == record["size_bytes"] > 0
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == record["sha256"]
+    notices = wheelhouse / "THIRD_PARTY_NOTICES.txt"
+    assert notices.is_file() and notices.stat().st_size > 0
+    assert "Mozilla NSS CA certificate bundle" in notices.read_text()
