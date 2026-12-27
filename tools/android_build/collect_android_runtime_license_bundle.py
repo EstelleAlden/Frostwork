@@ -812,6 +812,7 @@ def collect_android_runtime_license_bundle(
                 "Obtain original official CPython link maps or unstripped build outputs to determine whether compiler-rt objects were incorporated; stripped runtime ELF files cannot prove or disprove static inclusion.",
                 "The LLVM compiler-rt license is dual-licensed under NCSA OR MIT; MIT is selected. The license and contributor credits are included conservatively because NDK Clang provides compiler-rt as the target runtime; redistribution in the official runtime remains unconfirmed.",
                 "Review compiler-runtime provenance and licensing for official runtime NDK r27d, BeeWare dependency NDK r27b/r27c, and Frostwork wheel-build NDK r30; none of these toolchains is copied wholesale into the runtime archive.",
+                "Review the absolute /usr/local/lib RUNPATH on libsqlite3.so and libsqlite3_python.so in the official runtime ELF audit. The pinned BeeWare sqlite-3.53.4-0 recipe configures SQLite without --prefix and overrides prefix only during make install; confirm the intended runtime search path in a corrected upstream build before clearing search_path_review_status.",
                 "Confirm Android platform-provided libraries are not copied into the runtime payload and record their platform license provenance.",
                 "Review CPython Doc/license.rst together with per-file source headers; CPython describes its incorporated-software list as incomplete.",
             ],
