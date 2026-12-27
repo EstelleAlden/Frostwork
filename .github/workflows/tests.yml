@@ -476,6 +476,8 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - run: python -m pip install build
       - run: python -m build --wheel --sdist
+      - name: Verify built distribution license metadata and files
+        run: python -m tools.android_build.verify_project_wheel_license --dist-dir dist
       - run: python setup_android_alias.py
       - uses: actions/download-artifact@v4
         with:
