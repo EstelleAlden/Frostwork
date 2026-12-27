@@ -23,6 +23,7 @@ ALLOWED_SOURCE_HOSTS = {
     "pypi.org",
     "files.pythonhosted.org",
     "release-assets.githubusercontent.com",
+    "objects.githubusercontent.com",
 }
 
 

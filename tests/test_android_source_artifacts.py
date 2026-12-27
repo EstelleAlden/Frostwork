@@ -195,3 +195,27 @@ def test_download_verified_source_rejects_empty_download_even_with_matching_hash
 def test_safe_extract_source_tarball_rejects_missing_archive(tmp_path):
     with pytest.raises(SourceArtifactError, match="source archive is missing"):
         safe_extract_source_tarball(tmp_path / "missing.tar.gz", tmp_path / "out")
+
+
+
+def test_download_verified_source_accepts_github_objects_redirect(tmp_path):
+    payload = b"pinned GitHub object asset"
+    expected = hashlib.sha256(payload).hexdigest()
+    destination = tmp_path / "asset.tar.gz"
+
+    def opener(request: Request, timeout: int):
+        return FakeResponse(
+            payload,
+            "https://objects.githubusercontent.com/github-production-release-asset/example",
+        )
+
+    result = download_verified_source(
+        "https://github.com/source/releases/download/v1/asset.tar.gz",
+        expected,
+        destination,
+        opener=opener,
+    )
+    assert result == destination
+    assert destination.is_file()
+    assert destination.stat().st_size == len(payload)
+    assert destination.read_bytes() == payload
