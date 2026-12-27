@@ -80,10 +80,17 @@ def test_audits_runtime_elf_dependencies_and_writes_verified_report(tmp_path):
 """,
     ]
 
+    sections = """Section Headers:
+ [ 1] .dynsym DYNSYM 0000000000000000 000100 000020 10 A 3 0 8
+ [ 2] .symtab SYMTAB 0000000000000000 000120 000040 18 0 4 8
+"""
+
     def fake_run(command, **kwargs):
-        assert command[1:3] == ["-d", "--wide"]
+        assert command[1:3] in (["-d", "--wide"], ["-S", "--wide"])
         assert kwargs["timeout"] == 30
-        return SimpleNamespace(returncode=0, stdout=dynamic_outputs.pop(0), stderr="")
+        if command[1] == "-d":
+            return SimpleNamespace(returncode=0, stdout=dynamic_outputs.pop(0), stderr="")
+        return SimpleNamespace(returncode=0, stdout=sections, stderr="")
 
     result, output = _run_audit(
         tmp_path,
@@ -102,6 +109,10 @@ def test_audits_runtime_elf_dependencies_and_writes_verified_report(tmp_path):
     assert result["summary"]["absolute_search_path_count"] == 0
     assert result["summary"]["absolute_search_paths"] == []
     assert result["summary"]["search_path_review_status"] == "clean"
+    assert result["summary"]["elf_with_symtab_count"] == 2
+    assert result["summary"]["elf_with_dynsym_count"] == 2
+    assert result["summary"]["elf_without_symbol_tables_count"] == 0
+    assert result["summary"]["symbol_table_audit_status"] == "full_symbol_tables_available"
     assert output.is_file() and output.stat().st_size > 0
     written = json.loads(output.read_text(encoding="utf-8"))
     assert written["runtime"]["archive_sha256"] == result["runtime"]["archive_sha256"]
@@ -145,6 +156,28 @@ def test_reports_unresolved_dynamic_dependency_without_silently_classifying_it_a
     assert result["summary"]["unresolved_dependency_users"]["libnot-in-sysroot.so"] == [
         "lib/libpython3.14.so"
     ]
+
+
+def test_reports_stripped_symbol_table_as_inconclusive(tmp_path):
+    dynamic = """Dynamic section at offset 0x100 contains 1 entries:
+ 0x000000000000000e (SONAME) Library soname: [libpython3.14.so]
+"""
+    sections = """Section Headers:
+ [ 1] .dynsym DYNSYM 0000000000000000 000100 000020 10 A 3 0 8
+ [ 2] .dynstr STRTAB 0000000000000000 000120 000020 00 A 0 0 1
+"""
+
+    def fake_run(command, **kwargs):
+        if command[1] == "-d":
+            return SimpleNamespace(returncode=0, stdout=dynamic, stderr="")
+        return SimpleNamespace(returncode=0, stdout=sections, stderr="")
+
+    result, _ = _run_audit(tmp_path, fake_run)
+    assert result["summary"]["elf_with_symtab_count"] == 0
+    assert result["summary"]["elf_with_dynsym_count"] == 1
+    assert result["summary"]["elf_without_symbol_tables_count"] == 0
+    assert result["summary"]["symbol_table_audit_status"] == "partial_or_stripped"
+    assert result["elf_files"][0]["symbol_table_status"] == "dynamic-only"
 
 
 def test_rejects_non_aarch64_elf(tmp_path):

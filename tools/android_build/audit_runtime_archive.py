@@ -139,6 +139,74 @@ def _read_dynamic_entries(
     }
 
 
+def _read_symbol_sections(
+    readelf_path: Path,
+    elf_path: Path,
+    *,
+    member_name: str,
+    timeout_seconds: int,
+    run: Callable[..., Any],
+) -> dict[str, Any]:
+    command = [str(readelf_path), "-S", "--wide", str(elf_path)]
+    try:
+        completed = run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        stdout = _decode_output(exc.stdout if exc.stdout is not None else exc.output)
+        stderr = _decode_output(exc.stderr)
+        details = []
+        if stdout:
+            details.append("partial stdout:\n" + stdout)
+        if stderr:
+            details.append("partial stderr:\n" + stderr)
+        suffix = ("\n" + "\n".join(details)) if details else ""
+        raise RuntimeElfAuditError(
+            f"llvm-readelf section inspection timed out after {timeout_seconds} seconds "
+            f"for {member_name}; command={command!r}{suffix}"
+        ) from exc
+    except OSError as exc:
+        raise RuntimeElfAuditError(
+            f"cannot execute llvm-readelf section inspection for {member_name}: {exc}"
+        ) from exc
+
+    stdout = _decode_output(getattr(completed, "stdout", None))
+    stderr = _decode_output(getattr(completed, "stderr", None))
+    if completed.returncode != 0:
+        raise RuntimeElfAuditError(
+            f"llvm-readelf section inspection failed for {member_name} with exit code "
+            f"{completed.returncode}; stdout={stdout!r}; stderr={stderr!r}"
+        )
+    if not stdout.strip():
+        raise RuntimeElfAuditError(
+            f"llvm-readelf returned empty section output for {member_name}; stderr={stderr!r}"
+        )
+
+    section_names = set()
+    for line in stdout.splitlines():
+        match = re.search(r"\[\s*\d+\]\s+(\S+)", line)
+        if match:
+            section_names.add(match.group(1))
+    has_symtab = ".symtab" in section_names
+    has_dynsym = ".dynsym" in section_names
+    if has_symtab:
+        status = "full"
+    elif has_dynsym:
+        status = "dynamic-only"
+    else:
+        status = "none"
+    return {
+        "section_table_present": "Section Headers:" in stdout or bool(section_names),
+        "has_symtab": has_symtab,
+        "has_dynsym": has_dynsym,
+        "symbol_table_status": status,
+    }
+
+
 def audit_runtime_archive(
     *,
     archive_path: str | Path,
@@ -228,6 +296,13 @@ def audit_runtime_archive(
                             timeout_seconds=readelf_timeout_seconds,
                             run=run,
                         )
+                        symbol_sections = _read_symbol_sections(
+                            readelf,
+                            temp_elf,
+                            member_name=member.name,
+                            timeout_seconds=readelf_timeout_seconds,
+                            run=run,
+                        )
                         elf_records.append({
                             "path": member.name,
                             "size_bytes": size_bytes,
@@ -238,6 +313,10 @@ def audit_runtime_archive(
                             "needed": dynamic["needed"],
                             "rpath": dynamic["rpath"],
                             "runpath": dynamic["runpath"],
+                            "section_table_present": symbol_sections["section_table_present"],
+                            "has_symtab": symbol_sections["has_symtab"],
+                            "has_dynsym": symbol_sections["has_dynsym"],
+                            "symbol_table_status": symbol_sections["symbol_table_status"],
                         })
         except (tarfile.TarError, OSError) as exc:
             raise RuntimeElfAuditError(
@@ -293,6 +372,11 @@ def audit_runtime_archive(
                             "tag": tag,
                             "path": path_entry,
                         })
+    symtab_count = sum(1 for record in elf_records if record["has_symtab"])
+    dynsym_count = sum(1 for record in elf_records if record["has_dynsym"])
+    no_symbol_table_count = sum(
+        1 for record in elf_records if not record["has_symtab"] and not record["has_dynsym"]
+    )
     report: dict[str, Any] = {
         "schema_version": 1,
         "status": "completed",
@@ -333,12 +417,20 @@ def audit_runtime_archive(
             "absolute_search_path_count": len(absolute_search_paths),
             "absolute_search_paths": absolute_search_paths,
             "search_path_review_status": "review_required" if absolute_search_paths else "clean",
+            "elf_with_symtab_count": symtab_count,
+            "elf_with_dynsym_count": dynsym_count,
+            "elf_without_symbol_tables_count": no_symbol_table_count,
+            "symbol_table_audit_status": (
+                "full_symbol_tables_available" if symtab_count == len(elf_records)
+                else "partial_or_stripped"
+            ),
         },
         "elf_files": elf_records,
         "limitations": [
             "DT_NEEDED reports dynamic dependencies only; it does not identify statically linked compiler-rt or other static code.",
             "The NDK sysroot is used only as an Android system SONAME catalog; it does not identify the runtime archive's build toolchain.",
             "Absolute RPATH/RUNPATH entries are flagged for review; their presence alone does not prove load failure because Bionic also checks namespace accessibility and default search paths.",
+            "Static compiler-rt symbol matching is inconclusive for ELF files without .symtab; a present symbol table only provides candidates and does not by itself prove object-file provenance.",
         ],
     }
 
@@ -412,6 +504,10 @@ def main() -> int:
         "unresolved_dependencies": report["summary"]["unresolved_dependencies"],
         "absolute_search_path_count": report["summary"]["absolute_search_path_count"],
         "search_path_review_status": report["summary"]["search_path_review_status"],
+        "elf_with_symtab_count": report["summary"]["elf_with_symtab_count"],
+        "elf_with_dynsym_count": report["summary"]["elf_with_dynsym_count"],
+        "elf_without_symbol_tables_count": report["summary"]["elf_without_symbol_tables_count"],
+        "symbol_table_audit_status": report["summary"]["symbol_table_audit_status"],
         "output": str(Path(args.output)),
         "output_size_bytes": Path(args.output).stat().st_size,
     }, indent=2, sort_keys=True))

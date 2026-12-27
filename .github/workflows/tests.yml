@@ -217,6 +217,11 @@ jobs:
           ))
           print("Unresolved SONAMEs: {}".format(report["summary"]["unresolved_dependencies"]))
           print("Absolute search paths: {}".format(report["summary"]["absolute_search_paths"]))
+          print("Symbol tables: {}/{} ELF files retain .symtab ({})".format(
+              report["summary"]["elf_with_symtab_count"],
+              report["summary"]["elf_count"],
+              report["summary"]["symbol_table_audit_status"],
+          ))
           PY
       - name: Download and build pinned bzip2 Android ARM64 dependency
         run: |
@@ -627,6 +632,12 @@ jobs:
               )
               assert report["summary"]["search_path_review_status"] in {
                   "clean", "review_required"
+              }
+              assert 0 <= report["summary"]["elf_with_symtab_count"] <= report["summary"]["elf_count"]
+              assert 0 <= report["summary"]["elf_with_dynsym_count"] <= report["summary"]["elf_count"]
+              assert 0 <= report["summary"]["elf_without_symbol_tables_count"] <= report["summary"]["elf_count"]
+              assert report["summary"]["symbol_table_audit_status"] in {
+                  "full_symbol_tables_available", "partial_or_stripped"
               }
           PY
       - name: Build verified Android wheel index
