@@ -531,6 +531,97 @@ jobs:
               wheelhouse_manifest["license_bundle"]["file_count"],
           ))
           PY
+      - name: Resolve the assembled Android wheelhouse offline with pip
+        env:
+          PYTHON_MINOR: ${{ matrix.python-minor }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "android-wheelhouse"
+          manifest_path = root / "wheelhouse-manifest.json"
+          if not manifest_path.is_file() or manifest_path.stat().st_size <= 0:
+              raise SystemExit(f"wheelhouse manifest is missing or empty: {manifest_path}")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          target = manifest["target"]
+          python_minor = os.environ["PYTHON_MINOR"]
+          if target["python_minor"] != python_minor:
+              raise SystemExit(
+                  f"wheelhouse targets CPython {target['python_minor']}, expected {python_minor}"
+              )
+          if target["wheel_platform_tag"] != "android_24_arm64_v8a":
+              raise SystemExit(f"unexpected Android wheel tag: {target['wheel_platform_tag']}")
+          closure = manifest["dependency_closure"]
+          if not closure["complete"] or closure["unbundled_dependencies"]:
+              raise SystemExit(f"wheelhouse dependency closure is incomplete: {closure}")
+
+          wheels = manifest["wheels"]
+          if not wheels:
+              raise SystemExit("wheelhouse manifest contains no wheels")
+          requirements = [f"{wheel['name']}=={wheel['version']}" for wheel in wheels]
+          expected = {
+              (re.sub(r"[-_.]+", "-", wheel["name"]).lower(), wheel["version"])
+              for wheel in wheels
+          }
+          abi = "cp" + python_minor.replace(".", "")
+          report_path = root / "pip-resolution-report.json"
+          command = [
+              sys.executable, "-m", "pip", "install",
+              "--dry-run", "--ignore-installed",
+              "--report", str(report_path),
+              "--disable-pip-version-check",
+              "--no-index", "--find-links", str(root),
+              "--only-binary=:all:",
+              "--python-version", python_minor,
+              "--implementation", "cp",
+              "--platform", target["wheel_platform_tag"],
+              "--abi", abi, "--abi", "abi3", "--abi", "none",
+              *requirements,
+          ]
+          completed = subprocess.run(
+              command, check=False, stdout=subprocess.PIPE,
+              stderr=subprocess.STDOUT, text=True,
+          )
+          if completed.stdout:
+              print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n")
+          if completed.returncode != 0:
+              raise SystemExit(f"offline pip resolver failed with exit code {completed.returncode}")
+          if not report_path.is_file() or report_path.stat().st_size <= 0:
+              raise SystemExit(f"pip did not produce a non-empty resolver report: {report_path}")
+
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          installed = {}
+          local_prefix = root.resolve().as_uri() + "/"
+          for item in report.get("install", []):
+              metadata = item["metadata"]
+              name = re.sub(r"[-_.]+", "-", metadata["name"]).lower()
+              version = metadata["version"]
+              key = (name, version)
+              if key in installed:
+                  raise SystemExit(f"pip resolver selected a duplicate package: {key}")
+              url = item["download_info"]["url"]
+              if not url.startswith(local_prefix):
+                  raise SystemExit(f"pip selected a non-wheelhouse source for {key}: {url}")
+              installed[key] = url
+
+          if set(installed) != expected:
+              raise SystemExit(
+                  "offline pip resolution did not select the exact wheelhouse package set; "
+                  f"expected={sorted(expected)}, actual={sorted(installed)}"
+              )
+          print(
+              "Verified offline pip resolution: {} packages, CPython {}, {}, "
+              "all sources inside the assembled wheelhouse.".format(
+                  len(installed), python_minor, target["wheel_platform_tag"]
+              )
+          )
+          PY
       - name: Upload verified Android ARM64 wheelhouse
         uses: actions/upload-artifact@v4
         with:
