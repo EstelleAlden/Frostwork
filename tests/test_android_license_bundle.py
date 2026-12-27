@@ -77,13 +77,16 @@ def test_pinned_upstream_license_blobs_match_repository_files():
     assert bundle._git_blob_sha1(llvm_license) == bundle.LLVM_LIBCXX_LICENSE_BLOB_SHA1
 
 
-def test_wheel_license_policy_covers_all_shipped_native_wheels():
+def test_wheel_license_policy_covers_all_shipped_wheels():
     assert set(bundle.WHEEL_LICENSE_POLICY) == {
-        "bcrypt", "certifi", "cffi", "curl-cffi", "markupsafe", "pyyaml"
+        "bcrypt", "certifi", "cffi", "curl-cffi", "markupsafe", "pycparser", "pyyaml"
     }
     assert bundle.WHEEL_LICENSE_POLICY["cffi"]["license_expression"] == "MIT-0"
     assert bundle.WHEEL_LICENSE_POLICY["bcrypt"]["license_expression"] == "Apache-2.0"
     assert bundle.WHEEL_LICENSE_POLICY["certifi"]["license_expression"] == "MPL-2.0"
+    assert bundle.WHEEL_LICENSE_POLICY["pycparser"]["version"] == "3.12"
+    assert bundle.WHEEL_LICENSE_POLICY["pycparser"]["license_expression"] == "BSD-3-Clause"
+    assert bundle.WHEEL_LICENSE_POLICY["pycparser"]["metadata_field"] == "License-Expression"
 
 
 def test_curl_dependency_policy_marks_android_cares_unlinked():

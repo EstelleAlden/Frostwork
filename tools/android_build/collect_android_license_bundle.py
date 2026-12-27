@@ -96,6 +96,11 @@ WHEEL_LICENSE_POLICY = {
         "license_expression": "BSD-3-Clause",
         "metadata_field": "License-Expression",
     },
+    "pycparser": {
+        "version": "3.12",
+        "license_expression": "BSD-3-Clause",
+        "metadata_field": "License-Expression",
+    },
     "pyyaml": {
         "version": "6.0.4",
         "license_expression": "MIT",
