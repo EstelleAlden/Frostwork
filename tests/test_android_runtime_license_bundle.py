@@ -34,10 +34,18 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     manifest = json.loads(result.read_text(encoding="utf-8"))
     assert manifest["runtime"]["version"] == version
     assert manifest["source_commit"] == "a" * 40
-    assert len(manifest["license_files"]) == 12
-    assert manifest["license_bundle"]["file_count"] == 12
+    assert len(manifest["license_files"]) == 15
+    assert manifest["license_bundle"]["file_count"] == 15
     assert manifest["license_bundle"]["total_size_bytes"] > 0
-    assert manifest["build_toolchain"]["redistributed_with_runtime"] is False
+    assert manifest["official_runtime_build_toolchain"]["ndk_release"] == "r27d"
+    assert manifest["official_runtime_build_toolchain"]["ndk_revision"] == "27.3.13750724"
+    assert manifest["frostwork_wheel_build_toolchain"]["ndk_release"] == "r30"
+    assert manifest["frostwork_wheel_build_toolchain"]["ndk_revision"] == "30.0.16248370"
+    assert all(item["redistributed_with_runtime"] is False for item in manifest["dependency_build_toolchains"])
+    dependencies = {item["name"]: item for item in manifest["android_build_recipe"]["dependencies"]}
+    assert dependencies["bzip2"]["build_ndk_revision"] == "27.2.12479018"
+    assert dependencies["libffi"]["build_ndk_revision"] == "27.1.12297006"
+    assert dependencies["OpenSSL"]["build_environment_script"]["blob_sha1"] == "eccdc1ae2a092ca6f542b9324908c95ab9116cbb"
 
     component_names = {item["name"] for item in manifest["components"]}
     assert {
@@ -45,6 +53,10 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
         "Expat",
         "libmpdec",
         "CPython Zstandard bindings (based on pyzstd)",
+        "HACL* cryptographic implementations",
+        "HACL* Karamel support headers",
+        "BLAKE2 reference implementation",
+        "BeeWare CPython Android dependency patches",
         "bzip2",
         "libffi",
         "OpenSSL",
@@ -55,6 +67,21 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     components = {item["name"]: item for item in manifest["components"]}
     assert components["Expat"]["version"] == "2.11.0"
     assert components["libmpdec"]["version"] == "2.5.1"
+    assert components["HACL* cryptographic implementations"]["version"] == "8ba599b2f6c9701b3dc961db895b0856a2210f76"
+    assert components["HACL* Karamel support headers"]["license_expression"] == "Apache-2.0 OR MIT"
+    assert components["HACL* Karamel support headers"]["selected_license_expression"] == "MIT"
+    assert components["BLAKE2 reference implementation"]["license_expression"] == "CC0-1.0"
+    assert components["BeeWare CPython Android dependency patches"]["license_expression"] == "MIT"
+    assert any(
+        item["name"] == "libffi build tools"
+        and item["license_expression"] == "GPL-2.0-only"
+        and item["redistributed_in_runtime"] is False
+        for item in manifest["build_only_components"]
+    )
+    assert all(
+        item["asset_digest_status"] != "verified-by-upstream-release-metadata"
+        for item in manifest["android_build_recipe"]["dependencies"]
+    )
 
     for record in manifest["license_files"]:
         path = output / record["path"]
@@ -67,6 +94,9 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     assert "GNU GENERAL PUBLIC LICENSE" in notices
     assert "SQLite Is Public Domain" in notices
     assert "BSD License" in notices
+    assert "CC0 1.0 Universal" in notices
+    assert "HACL* Contributors" in notices
+    assert "Apache License" in notices
 
 
 def test_rejects_modified_upstream_license_text_without_leaving_partial_output(tmp_path):

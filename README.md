@@ -77,7 +77,7 @@ Not yet implemented: full browser/upstream selector parity, upstream chardetng-e
 
 ### Android native build platform — current CI evidence
 
-The backend now exercises a reproducible Android ARM64 build lane for official CPython **3.14.11** and **3.15.3**, targeting `aarch64-linux-android`, `arm64-v8a`, Bionic and the interpreter-advertised **Android API 24** wheel platform tag (`android_24_arm64_v8a`). The toolchain manifests pin Android NDK **r30 (30.0.16248370)** and the Rust Android target.
+The backend now exercises a reproducible Android ARM64 build lane for official CPython **3.14.11** and **3.15.3**, targeting `aarch64-linux-android`, `arm64-v8a`, Bionic and the interpreter-advertised **Android API 24** wheel platform tag (`android_24_arm64_v8a`). The Frostwork native-wheel build lane pins Android NDK **r30 (30.0.16248370)** and the Rust Android target. This is separate from the official python.org CPython Android runtime (whose runtime `sysconfig` reports NDK r27d) and the BeeWare prebuilt dependency archives (NDK r27b/r27c).
 
 The successful CI build covers these real build paths:
 

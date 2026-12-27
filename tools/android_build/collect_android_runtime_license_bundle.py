@@ -27,19 +27,29 @@ RUNTIME_POLICIES: dict[str, dict[str, Any]] = {
         "archive": "python-3.14.11-aarch64-linux-android.tar.gz",
         "sha256": "7d4ee7897a964d7045a4f0938d19491583a5e747165d69ad25dfa038189e8ab4",
         "cpython_ref": "v3.14.11",
+        "official_runtime_ndk_release": "r27d",
+        "official_runtime_ndk_revision": "27.3.13750724",
         "android_build_script": "Android/android.py",
         "android_build_script_blob_sha1": "6808fe14aaa4c3bdca2476f2d431691fbb5296d9",
         "doc_license_source": "CPython-3.14.11-Doc-license.rst",
         "doc_license_blob_sha1": "56073c9118f672e29917f0eaea7073edf253d884",
+        "blake2_notice_source": "CPython-3.14.11-BLAKE2-CC0-NOTICE.txt",
+        "blake2_notice_blob_sha1": "957fa73f686180b287050f0f7e95b34ac4c81cbf",
+        "blake2_notice_license_header_blob_sha1": "d5231ea8db2ba5b7b1f833e32bb292b8b85e2705",
     },
     "3.15.3": {
         "archive": "python-3.15.3-aarch64-linux-android.tar.gz",
         "sha256": "d15c5fd798d5e159754a75ac7a20af3915a6204f2afa49fbc82b49eb367dbdeb",
         "cpython_ref": "v3.15.3",
+        "official_runtime_ndk_release": "r27d",
+        "official_runtime_ndk_revision": "27.3.13750724",
         "android_build_script": "Platforms/Android/__main__.py",
         "android_build_script_blob_sha1": "ee19f53e8971b9575903a1bd9798399ee1c63cc6",
         "doc_license_source": "CPython-3.15.3-Doc-license.rst",
         "doc_license_blob_sha1": "851911cbda8840effff81799f242c3f7127b54f0",
+        "blake2_notice_source": "CPython-3.15.3-BLAKE2-CC0-NOTICE.txt",
+        "blake2_notice_blob_sha1": "5ea64cb28885db9ff90430be2a2eb1c6e1669379",
+        "blake2_notice_license_header_blob_sha1": "02477e8637811ab0ee1cc1e6a98f160f852b6d28",
     },
 }
 
@@ -70,6 +80,56 @@ COMMON_LICENSE_FILES: tuple[dict[str, Any], ...] = (
             "path": "Modules/expat/COPYING",
             "url": "https://github.com/python/cpython/blob/v3.14.11/Modules/expat/COPYING",
             "git_blob_sha1": "c6d184a8aae845ce7bf4d195b214d8244d457f8f",
+        },
+    },
+    {
+        "id": "hacl-mit-license",
+        "source_file": "HACL-star-MIT-LICENSE.txt",
+        "bundle_path": "licenses/cpython/HACL-star-MIT-LICENSE.txt",
+        "role": "license",
+        "component": "HACL* cryptographic implementations",
+        "license_text_git_blob_sha1": "ffdc21a61431e8c4de5bdd83f63fc91bbf3331c3",
+        "source": {
+            "repository": "python/cpython",
+            "ref": "v3.14.11",
+            "path": "Modules/_hacl/Hacl_Hash_SHA2.c",
+            "url": "https://github.com/python/cpython/blob/v3.14.11/Modules/_hacl/Hacl_Hash_SHA2.c",
+            "git_blob_sha1": "d2ee0c9ef5172104df324002881df9da700619bd",
+            "upstream_repository": "hacl-star/hacl-star",
+            "upstream_ref": "8ba599b2f6c9701b3dc961db895b0856a2210f76",
+            "upstream_path": "dist/gcc-compatible/Hacl_Hash_SHA2.c",
+            "upstream_git_blob_sha1": "7427e7e42831714f5207829fae206b2f5e8ff9e7",
+            "refresh_script_path": "Modules/_hacl/refresh.sh",
+            "refresh_script_git_blob_sha1": "72ceb27b7f70e8ecb119e9c1e99a56436ded766a",
+        },
+    },
+    {
+        "id": "hacl-apache-license",
+        "source_file": "HACL-star-APACHE-2.0-LICENSE.txt",
+        "bundle_path": "licenses/cpython/HACL-star-APACHE-2.0-LICENSE.txt",
+        "role": "license",
+        "component": "HACL* Karamel support headers",
+        "source": {
+            "repository": "hacl-star/hacl-star",
+            "ref": "8ba599b2f6c9701b3dc961db895b0856a2210f76",
+            "path": "LICENSE",
+            "url": "https://github.com/hacl-star/hacl-star/blob/8ba599b2f6c9701b3dc961db895b0856a2210f76/LICENSE",
+            "git_blob_sha1": "9c8f3ea0871e0bfe81da0fa6e7c1d7d156dc380e",
+        },
+    },
+    {
+        "id": "cc0-license",
+        "source_file": "CC0-1.0-LICENSE.txt",
+        "bundle_path": "licenses/cpython/CC0-1.0-LICENSE.txt",
+        "role": "license",
+        "component": "CC0 1.0 Universal",
+        "source": {
+            "repository": "spdx/license-list-data",
+            "ref": "8ef412df51e71cd92dafdf837676973375627222",
+            "path": "text/CC0-1.0.txt",
+            "url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+            "mirror_url": "https://github.com/spdx/license-list-data/blob/8ef412df51e71cd92dafdf837676973375627222/text/CC0-1.0.txt",
+            "git_blob_sha1": "0e259d42c996742e9e3cba14c677129b2c1b6311",
         },
     },
     {
@@ -187,14 +247,15 @@ COMMON_LICENSE_FILES: tuple[dict[str, Any], ...] = (
     {
         "id": "beeware-build-license",
         "source_file": "BeeWare-android-source-deps-LICENSE",
-        "bundle_path": "licenses/build-only/cpython-android-source-deps/LICENSE",
-        "role": "build-only-license",
-        "component": "BeeWare CPython Android dependency build recipes and patches",
+        "bundle_path": "licenses/runtime-dependencies/cpython-android-source-deps/LICENSE",
+        "role": "license",
+        "component": "BeeWare CPython Android dependency build patches",
         "source": {
             "repository": "beeware/cpython-android-source-deps",
-            "ref": "65cd0fc634e4cef4e83b4ff67f4588993a677770",
+            "ref": "bzip2-1.0.8-3",
             "path": "LICENSE",
-            "url": "https://github.com/beeware/cpython-android-source-deps/blob/65cd0fc634e4cef4e83b4ff67f4588993a677770/LICENSE",
+            "url": "https://github.com/beeware/cpython-android-source-deps/blob/bzip2-1.0.8-3/LICENSE",
+            "verified_on_release_tags": ["bzip2-1.0.8-3", "libffi-3.4.4-3", "openssl-3.5.10-0", "sqlite-3.53.4-0", "xz-5.4.6-1", "zstd-1.6.0-0"],
             "git_blob_sha1": "d9c1d1332ec99b74898e035c9efe57f11e7b7167",
         },
     },
@@ -208,6 +269,9 @@ ANDROID_SOURCE_DEPENDENCIES: tuple[dict[str, Any], ...] = (
         "asset": "bzip2-1.0.8-3-aarch64-linux-android.tar.gz",
         "asset_size_bytes": 197400,
         "asset_sha256": "2385f46e173d525f079946957c007000a8ad11d8496ba66bae99129183d74bd9",
+        "build_ndk_release": "r27c",
+        "build_ndk_revision": "27.2.12479018",
+        "android_env_script_blob_sha1": "eccdc1ae2a092ca6f542b9324908c95ab9116cbb",
         "license_expression": "bzip2-1.0.6",
         "linkage_status": "static",
         "build_patches": ["symlink.patch"],
@@ -220,6 +284,9 @@ ANDROID_SOURCE_DEPENDENCIES: tuple[dict[str, Any], ...] = (
         "asset": "libffi-3.4.4-3-aarch64-linux-android.tar.gz",
         "asset_size_bytes": 42455,
         "asset_sha256": None,
+        "build_ndk_release": "r27b",
+        "build_ndk_revision": "27.1.12297006",
+        "android_env_script_blob_sha1": "94712602a236cd3ff37bcebb8efa21965b554f77",
         "license_expression": "MIT",
         "linkage_status": "static",
         "build_patches": ["long_double.patch", "open_temp_exec_file.patch"],
@@ -232,6 +299,9 @@ ANDROID_SOURCE_DEPENDENCIES: tuple[dict[str, Any], ...] = (
         "asset": "openssl-3.5.10-0-aarch64-linux-android.tar.gz",
         "asset_size_bytes": 6347347,
         "asset_sha256": "f187d0a7830efac13f5d92db58604ccb29d2b51fb772497f18007bcc9b7c4bf9",
+        "build_ndk_release": "r27c",
+        "build_ndk_revision": "27.2.12479018",
+        "android_env_script_blob_sha1": "eccdc1ae2a092ca6f542b9324908c95ab9116cbb",
         "license_expression": "Apache-2.0",
         "linkage_status": "shared",
         "build_patches": ["at_secure.patch", "configuration.patch", "soname-3.patch"],
@@ -244,6 +314,9 @@ ANDROID_SOURCE_DEPENDENCIES: tuple[dict[str, Any], ...] = (
         "asset": "sqlite-3.53.4-0-aarch64-linux-android.tar.gz",
         "asset_size_bytes": 1718864,
         "asset_sha256": "11dfa2e8360b3022fb5da98743273bee09559cb546bbd00398e1578fefb3b3db",
+        "build_ndk_release": "r27c",
+        "build_ndk_revision": "27.2.12479018",
+        "android_env_script_blob_sha1": "eccdc1ae2a092ca6f542b9324908c95ab9116cbb",
         "license_expression": "LicenseRef-SQLite-Public-Domain",
         "linkage_status": "shared",
         "build_patches": ["soname.patch"],
@@ -256,6 +329,9 @@ ANDROID_SOURCE_DEPENDENCIES: tuple[dict[str, Any], ...] = (
         "asset": "xz-5.4.6-1-aarch64-linux-android.tar.gz",
         "asset_size_bytes": 651211,
         "asset_sha256": None,
+        "build_ndk_release": "r27b",
+        "build_ndk_revision": "27.1.12297006",
+        "android_env_script_blob_sha1": "94712602a236cd3ff37bcebb8efa21965b554f77",
         "license_expression": "LicenseRef-XZ-libLZMA-Public-Domain",
         "linkage_status": "static",
         "build_patches": [],
@@ -269,6 +345,9 @@ ANDROID_SOURCE_DEPENDENCIES: tuple[dict[str, Any], ...] = (
         "asset": "zstd-1.6.0-0-aarch64-linux-android.tar.gz",
         "asset_size_bytes": 438227,
         "asset_sha256": "3b8544185a69174402881eea7d955ec2470ed26e94b39a26c1671bc7e9faec7d",
+        "build_ndk_release": "r27c",
+        "build_ndk_revision": "27.2.12479018",
+        "android_env_script_blob_sha1": "eccdc1ae2a092ca6f542b9324908c95ab9116cbb",
         "license_expression": "BSD-3-Clause OR GPL-2.0-only",
         "selected_license_expression": "BSD-3-Clause",
         "linkage_status": "static",
@@ -302,6 +381,28 @@ CPYTHON_INCORPORATED_COMPONENTS: tuple[dict[str, Any], ...] = (
         "license_file_ids": ["cpython-doc-license"],
     },
     {
+        "name": "HACL* cryptographic implementations",
+        "version": "8ba599b2f6c9701b3dc961db895b0856a2210f76",
+        "license_expression": "MIT",
+        "linkage_status": "compiled into CPython hashlib modules",
+        "license_file_ids": ["hacl-mit-license"],
+    },
+    {
+        "name": "HACL* Karamel support headers",
+        "version": "8ba599b2f6c9701b3dc961db895b0856a2210f76",
+        "license_expression": "Apache-2.0 OR MIT",
+        "selected_license_expression": "MIT",
+        "linkage_status": "compiled into CPython hashlib modules",
+        "license_file_ids": ["hacl-apache-license", "hacl-mit-license"],
+    },
+    {
+        "name": "BLAKE2 reference implementation",
+        "version": "CPython-vendored",
+        "license_expression": "CC0-1.0",
+        "linkage_status": "compiled into the blake2 module",
+        "license_file_ids": ["cc0-license", "blake2-cc0-notice"],
+    },
+    {
         "name": "Other CPython incorporated software and data notices",
         "version": "CPython-vendored",
         "license_expression": None,
@@ -321,11 +422,11 @@ BUILD_ONLY_COMPONENTS: tuple[dict[str, Any], ...] = (
         "license_file_ids": ["libffi-buildtools-license"],
     },
     {
-        "name": "BeeWare CPython Android dependency build recipes and patches",
+        "name": "BeeWare CPython Android dependency build scripts",
         "version": "pinned release recipes",
         "license_expression": "MIT",
         "redistributed_in_runtime": False,
-        "linkage_status": "build tooling; not copied into the shipped CPython runtime",
+        "linkage_status": "build tooling; scripts are not copied into the shipped CPython runtime",
         "license_file_ids": ["beeware-build-license"],
     },
 )
@@ -364,9 +465,24 @@ def _license_file_specs(policy: dict[str, Any]) -> list[dict[str, Any]]:
             },
         },
         *[dict(item) for item in COMMON_LICENSE_FILES],
+        {
+            "id": "blake2-cc0-notice",
+            "source_file": policy["blake2_notice_source"],
+            "bundle_path": "licenses/cpython/BLAKE2-CC0-NOTICE.txt",
+            "role": "attribution",
+            "component": "BLAKE2 reference implementation",
+            "license_text_git_blob_sha1": policy["blake2_notice_license_header_blob_sha1"],
+            "source": {
+                "repository": "python/cpython",
+                "ref": doc_ref,
+                "path": "Modules/blake2module.c",
+                "url": "https://github.com/python/cpython/blob/{}/Modules/blake2module.c".format(doc_ref),
+                "git_blob_sha1": policy["blake2_notice_blob_sha1"],
+            },
+        },
     ]
     for spec in specs:
-        if spec["id"] in {"cpython-license", "expat-copying"}:
+        if spec["id"] in {"cpython-license", "expat-copying", "hacl-mit-license"}:
             source = dict(spec["source"])
             source["ref"] = doc_ref
             source["url"] = "https://github.com/python/cpython/blob/{}/{}".format(
@@ -440,11 +556,12 @@ def collect_android_runtime_license_bundle(
     if not source_root.is_dir():
         raise RuntimeLicenseBundleError("license source directory is missing: {}".format(source_root))
 
-    output = Path(output_dir).resolve()
+    output = Path(output_dir).expanduser().absolute()
     if output.exists() or output.is_symlink():
         raise RuntimeLicenseBundleError("refusing to overwrite runtime license bundle: {}".format(output))
     output.parent.mkdir(parents=True, exist_ok=True)
     temp_dir = Path(tempfile.mkdtemp(prefix="frostwork-runtime-licenses-", dir=str(output.parent)))
+    committed_output = False
     try:
         specs = _license_file_specs(policy)
         files: list[dict[str, Any]] = []
@@ -458,7 +575,10 @@ def collect_android_runtime_license_bundle(
                 raise RuntimeLicenseBundleError("license source file is missing or empty: {}".format(source_file))
             content = source_file.read_bytes()
             actual_blob_sha1 = _git_blob_sha1(content)
-            expected_blob_sha1 = spec["source"].get("git_blob_sha1")
+            expected_blob_sha1 = (
+                spec.get("license_text_git_blob_sha1")
+                or spec["source"].get("git_blob_sha1")
+            )
             if actual_blob_sha1 != expected_blob_sha1:
                 raise RuntimeLicenseBundleError(
                     "upstream Git blob SHA-1 mismatch for {}: expected {}, got {}".format(
@@ -482,6 +602,7 @@ def collect_android_runtime_license_bundle(
                 "size_bytes": len(content),
                 "sha256": _sha256(content),
                 "source": spec["source"],
+                "license_text_git_blob_sha1": spec.get("license_text_git_blob_sha1"),
             })
 
         source_dependency_records = []
@@ -491,8 +612,15 @@ def collect_android_runtime_license_bundle(
                 "https://github.com/beeware/cpython-android-source-deps/releases/download/"
                 + dependency["build_release_tag"] + "/" + dependency["asset"]
             )
+            record["build_environment_script"] = {
+                "path": "android-env.sh",
+                "blob_sha1": dependency["android_env_script_blob_sha1"],
+                "url": "https://github.com/beeware/cpython-android-source-deps/blob/{}/android-env.sh".format(
+                    dependency["build_release_tag"]
+                ),
+            }
             record["asset_digest_status"] = (
-                "verified-by-upstream-release-metadata"
+                "published-by-upstream-release-metadata; not downloaded or verified by this collector"
                 if dependency["asset_sha256"]
                 else "upstream-release-metadata-does-not-publish-sha256"
             )
@@ -518,6 +646,13 @@ def collect_android_runtime_license_bundle(
                 "license_file_ids": ["cpython-license"],
             },
             *[dict(item) for item in CPYTHON_INCORPORATED_COMPONENTS],
+            {
+                "name": "BeeWare CPython Android dependency patches",
+                "version": "pinned release patches",
+                "license_expression": "MIT",
+                "linkage_status": "patch-derived changes may be present in dependency binaries; build scripts are not shipped",
+                "license_file_ids": ["beeware-build-license"],
+            },
         ]
         for dependency in ANDROID_SOURCE_DEPENDENCIES:
             components.append({
@@ -557,11 +692,33 @@ def collect_android_runtime_license_bundle(
                 "target": target,
             },
             "android_build_recipe": build_script,
-            "build_toolchain": {
+            "official_runtime_build_toolchain": {
+                "ndk_release": policy["official_runtime_ndk_release"],
+                "ndk_revision": policy["official_runtime_ndk_revision"],
+                "evidence": "official runtime sysconfig CC/CXX paths reported by the Android runtime probe",
+                "redistributed_with_runtime": False,
+            },
+            "dependency_build_toolchains": [
+                {
+                    "ndk_release": item["build_ndk_release"],
+                    "ndk_revision": item["build_ndk_revision"],
+                    "dependencies": [
+                        dependency["name"]
+                        for dependency in source_dependency_records
+                        if dependency["build_ndk_revision"] == item["build_ndk_revision"]
+                    ],
+                    "redistributed_with_runtime": False,
+                }
+                for item in (
+                    {"build_ndk_release": "r27b", "build_ndk_revision": "27.1.12297006"},
+                    {"build_ndk_release": "r27c", "build_ndk_revision": "27.2.12479018"},
+                )
+            ],
+            "frostwork_wheel_build_toolchain": {
                 "ndk_release": (lock.get("android_ndk") or {}).get("release"),
                 "ndk_revision": (lock.get("android_ndk") or {}).get("revision"),
                 "redistributed_with_runtime": False,
-                "audit_note": "The NDK is a build toolchain, not a runtime payload. ELF-level compiler-runtime and Android system-library review remains open.",
+                "purpose": "build Frostwork Android native wheels against the official CPython runtime ABI; not the official runtime's compiler toolchain",
             },
             "components": components,
             "build_only_components": [dict(item) for item in BUILD_ONLY_COMPONENTS],
@@ -585,7 +742,8 @@ def collect_android_runtime_license_bundle(
                 "sha256": _sha256(notices),
             },
             "audit_followups": [
-                "Audit every ELF object in the exact official runtime archive for DT_NEEDED entries and statically linked compiler-runtime components.",
+                "Audit every ELF object in the exact official runtime archive for DT_NEEDED entries and statically linked compiler-runtime components from NDK r27d.",
+                "Review compiler-runtime provenance and licensing for official runtime NDK r27d, BeeWare dependency NDK r27b/r27c, and Frostwork wheel-build NDK r30; none of these toolchains is copied wholesale into the runtime archive.",
                 "Confirm Android platform-provided libraries are not copied into the runtime payload and record their platform license provenance.",
                 "Review CPython Doc/license.rst together with per-file source headers; CPython describes its incorporated-software list as incomplete.",
             ],
@@ -606,16 +764,31 @@ def collect_android_runtime_license_bundle(
             raise RuntimeLicenseBundleError("THIRD_PARTY_NOTICES.txt digest mismatch")
 
         os.replace(temp_dir, output)
+        committed_output = True
         final_manifest = output / "runtime-license-manifest.json"
         final_notices = output / "THIRD_PARTY_NOTICES.txt"
         if not final_manifest.is_file() or final_manifest.stat().st_size <= 0:
             raise RuntimeLicenseBundleError("runtime license manifest missing after final write")
         if not final_notices.is_file() or final_notices.stat().st_size <= 0:
             raise RuntimeLicenseBundleError("runtime notices missing after final write")
+        final_manifest_data = json.loads(final_manifest.read_text(encoding="utf-8"))
+        for record in final_manifest_data["license_files"]:
+            final_path = output.joinpath(*_safe_relative_path(record["path"]).parts)
+            if not final_path.is_file() or final_path.stat().st_size != record["size_bytes"]:
+                raise RuntimeLicenseBundleError("license file missing or size mismatch after final write: {}".format(final_path))
+            if _sha256(final_path.read_bytes()) != record["sha256"]:
+                raise RuntimeLicenseBundleError("license file SHA-256 mismatch after final write: {}".format(final_path))
+        final_notice_bytes = final_notices.read_bytes()
+        if len(final_notice_bytes) != final_manifest_data["third_party_notices"]["size_bytes"]:
+            raise RuntimeLicenseBundleError("runtime notices size mismatch after final write")
+        if _sha256(final_notice_bytes) != final_manifest_data["third_party_notices"]["sha256"]:
+            raise RuntimeLicenseBundleError("runtime notices SHA-256 mismatch after final write")
         return final_manifest
     except Exception:
         if temp_dir.exists():
             shutil.rmtree(temp_dir, ignore_errors=True)
+        if committed_output and output.exists() and not output.is_symlink():
+            shutil.rmtree(output, ignore_errors=True)
         raise
 
 
