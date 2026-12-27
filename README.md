@@ -13,8 +13,8 @@ The first recovered implementation came from DroidPy's pure-Python compatibility
 The original Frostwork concept and overall project direction were proposed by the project owner. This original authorship is distinct from the provenance of any particular implementation: the initial recovered pure-Python compatibility implementation is documented below, while subsequent code, build tooling, tests, and maintenance contributions are attributable according to their actual source history. The implementation's recovery history does not change the origin of the Frostwork concept.
 
 
-- **Frostwork source repository:** [sumengjin/Frostwork](https://github.com/EstelleAlden/Frostwork)
-- **DroidPy Android application:** [EstelleAlden/DroidPy-2.0](https://github.com/EstelleAlden/DroidPy)
+- **Frostwork source repository:** [EstelleAlden/Frostwork](https://github.com/EstelleAlden/Frostwork)
+- **DroidPy Android application:** [EstelleAlden/DroidPy](https://github.com/EstelleAlden/DroidPy)
 - **Termux Android terminal and Linux environment:** [Termux app project](https://github.com/termux/termux-app)
 - **Termux package recipes and package repository:** [termux/termux-packages](https://github.com/termux/termux-packages)
 - **Official CPython source:** [python/cpython](https://github.com/python/cpython)
