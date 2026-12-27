@@ -485,6 +485,20 @@ def _license_file_specs(policy: dict[str, Any]) -> list[dict[str, Any]]:
             },
         },
         {
+            "id": "llvm-compiler-rt-credits",
+            "source_file": "LLVM-compiler-rt-CREDITS.TXT",
+            "bundle_path": "licenses/toolchains/ndk-r27d/LLVM-compiler-rt-CREDITS.TXT",
+            "role": "attribution",
+            "component": "LLVM compiler-rt contributor credits",
+            "source": {
+                "repository": "llvm/llvm-project",
+                "ref": "3c92011b600bdf70424e2547594dd461fe411a41",
+                "path": "compiler-rt/CREDITS.TXT",
+                "url": "https://github.com/llvm/llvm-project/blob/3c92011b600bdf70424e2547594dd461fe411a41/compiler-rt/CREDITS.TXT",
+                "git_blob_sha1": "6964eba020b8aa7a08629b249e3b9aea3ce3e448",
+            },
+        },
+        {
             "id": "blake2-cc0-notice",
             "source_file": policy["blake2_notice_source"],
             "bundle_path": "licenses/cpython/BLAKE2-CC0-NOTICE.txt",
@@ -754,8 +768,14 @@ def collect_android_runtime_license_bundle(
                     "name": "LLVM compiler-rt runtime builtins",
                     "version": "Clang 18.0.4 / clang-r522817d",
                     "source_commit": "3c92011b600bdf70424e2547594dd461fe411a41",
-                    "license_expression": "Apache-2.0 WITH LLVM-exception",
+                    "license_expression": "NCSA OR MIT",
+                    "selected_license_expression": "MIT",
+                    "license_selection_basis": (
+                        "compiler-rt/LICENSE.TXT explicitly offers the University of Illinois/NCSA "
+                        "and MIT licenses; MIT is selected as the applicable option"
+                    ),
                     "license_file_ids": ["llvm-compiler-rt-license"],
+                    "attribution_file_ids": ["llvm-compiler-rt-credits"],
                     "linkage_status": (
                         "available as the NDK Clang target runtime; static inclusion in the "
                         "official CPython runtime ELF files is not confirmed"
@@ -790,7 +810,7 @@ def collect_android_runtime_license_bundle(
             "audit_followups": [
                 "Audit every ELF object in the exact official runtime archive for DT_NEEDED entries and statically linked compiler-runtime components from NDK r27d.",
                 "Obtain original official CPython link maps or unstripped build outputs to determine whether compiler-rt objects were incorporated; stripped runtime ELF files cannot prove or disprove static inclusion.",
-                "The LLVM compiler-rt license is included conservatively because NDK Clang provides it as the target runtime; its redistribution in the official runtime remains unconfirmed.",
+                "The LLVM compiler-rt license is dual-licensed under NCSA OR MIT; MIT is selected. The license and contributor credits are included conservatively because NDK Clang provides compiler-rt as the target runtime; redistribution in the official runtime remains unconfirmed.",
                 "Review compiler-runtime provenance and licensing for official runtime NDK r27d, BeeWare dependency NDK r27b/r27c, and Frostwork wheel-build NDK r30; none of these toolchains is copied wholesale into the runtime archive.",
                 "Confirm Android platform-provided libraries are not copied into the runtime payload and record their platform license provenance.",
                 "Review CPython Doc/license.rst together with per-file source headers; CPython describes its incorporated-software list as incomplete.",

@@ -34,7 +34,7 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     manifest = json.loads(result.read_text(encoding="utf-8"))
     assert manifest["runtime"]["version"] == version
     assert manifest["source_commit"] == "a" * 40
-    assert len(manifest["license_files"]) == 17
+    assert len(manifest["license_files"]) == 18
     assert manifest["license_bundle"]["file_count"] == len(manifest["license_files"])
     assert manifest["license_bundle"]["total_size_bytes"] > 0
     assert manifest["official_runtime_build_toolchain"]["ndk_release"] == "r27d"
@@ -80,7 +80,10 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     assert len(compiler_rt) == 1
     assert compiler_rt[0]["name"] == "LLVM compiler-rt runtime builtins"
     assert compiler_rt[0]["version"] == "Clang 18.0.4 / clang-r522817d"
-    assert compiler_rt[0]["license_expression"] == "Apache-2.0 WITH LLVM-exception"
+    assert compiler_rt[0]["license_expression"] == "NCSA OR MIT"
+    assert compiler_rt[0]["selected_license_expression"] == "MIT"
+    assert "explicitly offers" in compiler_rt[0]["license_selection_basis"]
+    assert compiler_rt[0]["attribution_file_ids"] == ["llvm-compiler-rt-credits"]
     assert compiler_rt[0]["redistribution_status"] == "unconfirmed"
     assert "not confirmed" in compiler_rt[0]["linkage_status"]
     compiler_rt_license = next(
@@ -89,6 +92,14 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     assert compiler_rt_license["source"]["repository"] == "llvm/llvm-project"
     assert compiler_rt_license["source"]["ref"] == "3c92011b600bdf70424e2547594dd461fe411a41"
     assert compiler_rt_license["source"]["git_blob_sha1"] == "5a79a1b9d5cb0af9a779751f07033e44ca3b14d8"
+    compiler_rt_credits = next(
+        item for item in manifest["license_files"] if item["id"] == "llvm-compiler-rt-credits"
+    )
+    assert compiler_rt_credits["role"] == "attribution"
+    assert compiler_rt_credits["source"]["repository"] == "llvm/llvm-project"
+    assert compiler_rt_credits["source"]["ref"] == "3c92011b600bdf70424e2547594dd461fe411a41"
+    assert compiler_rt_credits["source"]["path"] == "compiler-rt/CREDITS.TXT"
+    assert compiler_rt_credits["source"]["git_blob_sha1"] == "6964eba020b8aa7a08629b249e3b9aea3ce3e448"
     assert components["Expat"]["version"] == "2.11.0"
     assert components["libmpdec"]["version"] == "2.5.1"
     assert components["HACL* cryptographic implementations"]["version"] == "8ba599b2f6c9701b3dc961db895b0856a2210f76"
@@ -122,7 +133,9 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     assert "HACL* Contributors" in notices
     assert "LLVM compiler-rt runtime builtins" in notices
     assert "LLVM Exceptions" in notices
-    assert "Apache License" in notices
+    assert "University of Illinois/NCSA Open Source License" in notices
+    assert "LLVM/CompilerRT project" in notices
+    assert "N: Howard Hinnant" in notices
 
     hacl_license = next(item for item in manifest["license_files"] if item["id"] == "hacl-mit-license")
     assert hacl_license["source"]["repository"] == "hacl-star/hacl-star"

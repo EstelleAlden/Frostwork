@@ -606,13 +606,24 @@ jobs:
               assert manifest["license_bundle"]["file_count"] == len(manifest["license_files"])
               compiler_rt = manifest["toolchain_components"]
               assert len(compiler_rt) == 1
-              assert compiler_rt[0]["license_expression"] == "Apache-2.0 WITH LLVM-exception"
+              assert compiler_rt[0]["license_expression"] == "NCSA OR MIT"
+              assert compiler_rt[0]["selected_license_expression"] == "MIT"
+              assert "explicitly offers" in compiler_rt[0]["license_selection_basis"]
+              assert compiler_rt[0]["attribution_file_ids"] == ["llvm-compiler-rt-credits"]
               assert compiler_rt[0]["redistribution_status"] == "unconfirmed"
               assert compiler_rt[0]["source_commit"] == "3c92011b600bdf70424e2547594dd461fe411a41"
               assert any(
                   record["id"] == "llvm-compiler-rt-license"
                   and record["source"]["ref"] == "3c92011b600bdf70424e2547594dd461fe411a41"
                   and record["source"]["git_blob_sha1"] == "5a79a1b9d5cb0af9a779751f07033e44ca3b14d8"
+                  for record in manifest["license_files"]
+              )
+              assert any(
+                  record["id"] == "llvm-compiler-rt-credits"
+                  and record["role"] == "attribution"
+                  and record["source"]["ref"] == "3c92011b600bdf70424e2547594dd461fe411a41"
+                  and record["source"]["path"] == "compiler-rt/CREDITS.TXT"
+                  and record["source"]["git_blob_sha1"] == "6964eba020b8aa7a08629b249e3b9aea3ce3e448"
                   for record in manifest["license_files"]
               )
               for record in manifest["license_files"]:
