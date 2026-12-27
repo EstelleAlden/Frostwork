@@ -124,8 +124,8 @@ def _patch_pyyaml_setup_py(setup_py):
 def build_pyyaml(*, prefix, ndk, python_minor, api, pyyaml_archive, libyaml_archive, output_dir):
     if not re.fullmatch(r"3\.(14|15)", python_minor):
         raise NativeBuildError("only CPython 3.14/3.15 are enabled")
-    if api != 29:
-        raise NativeBuildError("initial Android target is API 29")
+    if api != 24:
+        raise NativeBuildError("the official CPython Android runtime wheel target is fixed at API 24")
     prefix, ndk = Path(prefix).resolve(), Path(ndk).resolve()
     suffix = f".cpython-{python_minor.replace('.', '')}-aarch64-linux-android.so"
     try:
@@ -226,7 +226,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--prefix",required=True); p.add_argument("--ndk",required=True)
     p.add_argument("--python-minor",required=True,choices=("3.14","3.15"))
-    p.add_argument("--api",type=int,default=29); p.add_argument("--pyyaml-archive",required=True)
+    p.add_argument("--api",type=int,default=24); p.add_argument("--pyyaml-archive",required=True)
     p.add_argument("--libyaml-archive",required=True); p.add_argument("--output-dir",required=True)
     a=p.parse_args()
     build_pyyaml(prefix=a.prefix,ndk=a.ndk,python_minor=a.python_minor,api=a.api,

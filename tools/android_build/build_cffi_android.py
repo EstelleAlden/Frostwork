@@ -171,8 +171,8 @@ def build_cffi_android(
     """Build CFFI against the pinned Android libffi archive and audit its ELF extension."""
     if not re.fullmatch(r"3\.(14|15)", python_minor):
         raise CffiBuildError("only CPython 3.14/3.15 are enabled")
-    if api != 29:
-        raise CffiBuildError("initial Android target is API 29")
+    if api != 24:
+        raise CffiBuildError("the official CPython Android runtime wheel target is fixed at API 24")
     source_archive = Path(source_archive).resolve()
     prefix, libffi_prefix, ndk = (
         Path(prefix).resolve(), Path(libffi_prefix).resolve(), Path(ndk).resolve()
@@ -289,7 +289,7 @@ def main() -> int:
     parser.add_argument("--libffi-prefix", required=True, help="Pinned Android libffi install prefix")
     parser.add_argument("--ndk", required=True)
     parser.add_argument("--python-minor", required=True, choices=("3.14", "3.15"))
-    parser.add_argument("--api", type=int, default=29)
+    parser.add_argument("--api", type=int, default=24)
     parser.add_argument("--extension-suffix", required=True)
     parser.add_argument("--source-archive", required=True)
     parser.add_argument("--output-dir", required=True)

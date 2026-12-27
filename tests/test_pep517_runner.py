@@ -149,7 +149,7 @@ def test_runner_preserves_compiler_output_when_build_fails(tmp_path, monkeypatch
     monkeypatch.setattr(pep517_runner.subprocess, "run", fake_run)
     with pytest.raises(
         pep517_runner.Pep517WheelBuildError,
-        match="exit code 1.*fatal error: missing header",
+        match=r"(?s)exit code 1.*fatal error: missing header",
     ):
         pep517_runner.build_isolated_pep517_wheel(
             project=project,

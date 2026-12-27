@@ -188,8 +188,8 @@ def build_bcrypt_android(
     """Cross-build bcrypt's pinned upstream source through isolated PEP 517."""
     if not re.fullmatch(r"3\.(14|15)", python_minor):
         raise NativeBuildError(f"unsupported CPython minor: {python_minor}")
-    if api != 29:
-        raise NativeBuildError("the initial Frostwork Android target is API 29")
+    if api != 24:
+        raise NativeBuildError("the official CPython Android runtime wheel target is fixed at API 24")
 
     prefix, ndk = Path(prefix).resolve(), Path(ndk).resolve()
     source_archive = Path(source_archive).resolve()
@@ -241,7 +241,7 @@ def build_bcrypt_android(
                 environment=env,
                 pip_args=(
                     "--config-settings",
-                    "--build-option=--plat-name=android_29_arm64_v8a "
+                    f"--build-option=--plat-name=android_{api}_arm64_v8a "
                     "--py-limited-api=cp39",
                 ),
             )
@@ -336,7 +336,7 @@ def main() -> int:
     parser.add_argument("--prefix", required=True)
     parser.add_argument("--ndk", required=True)
     parser.add_argument("--python-minor", required=True, choices=("3.14", "3.15"))
-    parser.add_argument("--api", type=int, default=29)
+    parser.add_argument("--api", type=int, default=24)
     parser.add_argument("--source-archive", required=True)
     parser.add_argument("--output-dir", required=True)
     args = parser.parse_args()

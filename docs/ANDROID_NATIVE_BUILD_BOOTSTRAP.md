@@ -8,13 +8,15 @@ This repository's Phase 5 is a native extension build backend for Python package
 |---|---|---|
 | Runtime | Official python.org Android embeddable CPython 3.14.11 | Official python.org Android embeddable CPython 3.15.3 |
 | Architecture | aarch64-linux-android / arm64-v8a | aarch64-linux-android / arm64-v8a |
-| Android minimum API | 29 | 29 |
-| Wheel platform tag | android_29_arm64_v8a | android_29_arm64_v8a |
+| Android minimum API | 24 | 24 |
+| Wheel platform tag | android_24_arm64_v8a | android_24_arm64_v8a |
 | C library | Bionic | Bionic |
 | Android NDK | r30 LTS, revision 30.0.16248370 | r30 LTS, revision 30.0.16248370 |
 | C/C++ compiler | NDK LLVM clang / clang++ | NDK LLVM clang / clang++ |
 | Linker | LLD | LLD |
 | Rust target | aarch64-linux-android | aarch64-linux-android |
+
+API 24 is the current canonical minimum and wheel-build target for both runtimes. Earlier API 29 CI results below are historical evidence only; they do not validate the current API 24 build path.
 
 Each runtime URL, archive name, SHA-256, and libpython name is pinned in its versioned lock under `toolchains/`. CI downloads both official archives, checks their digest, verifies the matching libpython is ELF64 AArch64, then extracts each release package and runs the ABI probe through CPython's embedded Android testbed app on a managed emulator.
 
@@ -28,7 +30,7 @@ Each runtime URL, archive name, SHA-256, and libpython name is pinned in its ver
 
 ## C++17 extension proof
 
-The same Android ARM64 build and ELF dependency-closure pipeline now supports C++17 sources. The driver selects the NDK `clang++` frontend for `.cc`, `.cpp`, and `.cxx` inputs, uses the pinned libc++ headers with the NDK static C++ runtime (`-static-libstdc++`) so the extension does not acquire an unbundled `libc++_shared.so` dependency, and retains the same Android API 29 target, exact CPython ABI, 16 KiB load-segment alignment, `--no-undefined` link policy, and recursive dependency-symbol audit. The C++ probe exercises standard-library containers, strings, and algorithms before exposing its result through the CPython C API. CI installs the resulting Android wheel through pip and imports it in both CPython 3.14 and 3.15 testbeds. The first C++ CI attempts did **not** establish a linker-namespace failure: the jobs stopped because the probe source file was missing from the branch. After restoring that source as a separate commit, the static C++ runtime configuration compiled, passed ELF auditing, and loaded successfully in both Android testbeds. The audited `DT_NEEDED` entries contain no `libc++_shared.so`; all 61 required dynamic symbols resolved, while `memfd_create` was reported separately as an unresolved weak symbol. Static C++ runtimes can duplicate runtime state across independently built extensions, so a production package manager will need an explicit shared-runtime policy and conflict handling rather than applying this choice blindly to every package. This validates the C++ compiler path and this probe's runtime dependencies; it is not yet a general PEP 517 build backend or certification of third-party C++ packages.
+The same Android ARM64 build and ELF dependency-closure pipeline now supports C++17 sources. The driver selects the NDK `clang++` frontend for `.cc`, `.cpp`, and `.cxx` inputs, uses the pinned libc++ headers with the NDK static C++ runtime (`-static-libstdc++`) so the extension does not acquire an unbundled `libc++_shared.so` dependency, and retains the original proof's Android API 29 target, exact CPython ABI, 16 KiB load-segment alignment, `--no-undefined` link policy, and recursive dependency-symbol audit. The C++ probe exercises standard-library containers, strings, and algorithms before exposing its result through the CPython C API. CI installs the resulting Android wheel through pip and imports it in both CPython 3.14 and 3.15 testbeds. The first C++ CI attempts did **not** establish a linker-namespace failure: the jobs stopped because the probe source file was missing from the branch. After restoring that source as a separate commit, the static C++ runtime configuration compiled, passed ELF auditing, and loaded successfully in both Android testbeds. The audited `DT_NEEDED` entries contain no `libc++_shared.so`; all 61 required dynamic symbols resolved, while `memfd_create` was reported separately as an unresolved weak symbol. Static C++ runtimes can duplicate runtime state across independently built extensions, so a production package manager will need an explicit shared-runtime policy and conflict handling rather than applying this choice blindly to every package. This validates the C++ compiler path and this probe's runtime dependencies; it is not yet a general PEP 517 build backend or certification of third-party C++ packages.
 
 ## Verified first C-extension proof
 
@@ -70,7 +72,7 @@ Frostwork now has a source-build recipe for PyYAML 6.0.4 and LibYAML 0.2.6. It c
 
 ## CI wheelhouse artifacts
 
-The Android native matrix now preserves the runtime-ready package wheels after the managed Android testbed has installed and exercised them. Each CPython job uploads a separate `Frostwork-Android-Wheels-cp3.14-api29-arm64-v8a` or `Frostwork-Android-Wheels-cp3.15-api29-arm64-v8a` artifact containing:
+The Android native matrix now preserves the runtime-ready package wheels after the managed Android testbed has installed and exercised them. Each current CPython job uploads a separate `Frostwork-Android-Wheels-cp3.14-api24-arm64-v8a` or `Frostwork-Android-Wheels-cp3.15-api24-arm64-v8a` artifact containing:
 
 - PyYAML 6.0.4, built from its pinned upstream source and LibYAML dependency.
 - bcrypt 5.1.0, built from its pinned upstream source through setuptools-rust.

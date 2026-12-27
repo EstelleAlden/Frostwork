@@ -49,7 +49,7 @@ def _audit(dynamic_extra="", *, elf_data=None, dependencies=None):
         elf_data=elf_data if elf_data is not None else _elf(),
         dynamic=dynamic, dynamic_symbols=symbols,
         filename="frostwork_native_probe.cpython-314-aarch64-linux-android.so",
-        expected_libpython="libpython3.14.so", declared_android_api=29,
+        expected_libpython="libpython3.14.so", declared_android_api=24,
         dependency_symbol_tables=dependencies if dependencies is not None else default_dependencies,
     )
 
@@ -98,13 +98,13 @@ def test_rejects_missing_section_headers():
         _audit(elf_data=_elf(section_count=0))
 
 
-def test_rejects_wrong_android_api_declaration():
+def test_rejects_android_api_below_minimum():
     dynamic, symbols, dependencies = _fixtures()
     with pytest.raises(ElfAuditError, match="below Frostwork"):
         audit_native_elf(
             elf_data=_elf(), dynamic=dynamic, dynamic_symbols=symbols,
             filename="frostwork_native_probe.cpython-314-aarch64-linux-android.so",
-            expected_libpython="libpython3.14.so", declared_android_api=24,
+            expected_libpython="libpython3.14.so", declared_android_api=23,
             dependency_symbol_tables=dependencies,
         )
 

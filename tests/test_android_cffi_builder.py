@@ -47,14 +47,14 @@ def _make_inputs(tmp_path: Path, minor: str):
     return prefix, libffi_prefix, ndk, archive
 
 
-def _make_fake_wheel(path: Path, minor: str) -> Path:
+def _make_fake_wheel(path: Path, minor: str, api: int = 29) -> Path:
     cp = "cp" + minor.replace(".", "")
     suffix = f".cpython-{minor.replace('.', '')}-aarch64-linux-android.so"
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr(
             f"cffi-{CFFI_VERSION}.dist-info/WHEEL",
             "Wheel-Version: 1.0\nRoot-Is-Purelib: false\n"
-            f"Tag: {cp}-{cp}-android_29_arm64_v8a\n",
+            f"Tag: {cp}-{cp}-android_{api}_arm64_v8a\n",
         )
         archive.writestr(
             f"cffi-{CFFI_VERSION}.dist-info/METADATA",
@@ -157,8 +157,8 @@ def test_build_cffi_uses_only_pinned_android_libffi_and_audits_wheel(tmp_path, m
         wheelhouse = Path(wheelhouse)
         wheelhouse.mkdir(parents=True, exist_ok=True)
         return _make_fake_wheel(
-            wheelhouse / f"cffi-2.1.1-cp{minor.replace('.', '')}-cp{minor.replace('.', '')}-android_29_arm64_v8a.whl",
-            minor,
+            wheelhouse / f"cffi-2.1.1-cp{minor.replace('.', '')}-cp{minor.replace('.', '')}-android_24_arm64_v8a.whl",
+            minor, api=24,
         )
 
     monkeypatch.setattr(
@@ -184,12 +184,12 @@ def test_build_cffi_uses_only_pinned_android_libffi_and_audits_wheel(tmp_path, m
 
     result = build_cffi_android(
         prefix=prefix, libffi_prefix=libffi_prefix, ndk=ndk,
-        python_minor=minor, api=29, extension_suffix=suffix,
+        python_minor=minor, api=24, extension_suffix=suffix,
         source_archive=archive, output_dir=tmp_path / "dist",
     )
 
     assert result.is_file()
-    assert result.name.endswith("-android_29_arm64_v8a.whl")
+    assert result.name.endswith("-android_24_arm64_v8a.whl")
     assert captured["environment"]["PKG_CONFIG_LIBDIR"] == str(libffi_prefix / "lib/pkgconfig")
     assert captured["environment"]["PKG_CONFIG_PATH"] == str(libffi_prefix / "lib/pkgconfig")
     assert captured["environment"]["FROSTWORK_ANDROID_LIBFFI_LIB"] == str(libffi_prefix / "lib")

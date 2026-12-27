@@ -148,8 +148,8 @@ def audit_native_elf(*, elf_data: bytes, dynamic: str, dynamic_symbols: str,
                      dependency_symbol_tables: dict[str, str],
                      minimum_load_alignment: int = 16384) -> dict[str, object]:
     layout = _elf_layout(elf_data, minimum_load_alignment)
-    if declared_android_api < 29:
-        raise ElfAuditError("declared Android API is below Frostwork's API 29 baseline")
+    if declared_android_api < 24:
+        raise ElfAuditError("declared Android API is below Frostwork's API 24 minimum baseline")
     sonames = _dynamic_values(dynamic, "SONAME")
     if sonames != [filename]:
         raise ElfAuditError(f"ELF SONAME must exactly match its filename: {filename}")
