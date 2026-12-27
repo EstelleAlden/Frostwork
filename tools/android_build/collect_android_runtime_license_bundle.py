@@ -471,6 +471,20 @@ def _license_file_specs(policy: dict[str, Any]) -> list[dict[str, Any]]:
         },
         *[dict(item) for item in COMMON_LICENSE_FILES],
         {
+            "id": "llvm-compiler-rt-license",
+            "source_file": "LLVM-compiler-rt-LICENSE.TXT",
+            "bundle_path": "licenses/toolchains/ndk-r27d/LLVM-compiler-rt-LICENSE.TXT",
+            "role": "toolchain-license",
+            "component": "LLVM compiler-rt runtime builtins",
+            "source": {
+                "repository": "llvm/llvm-project",
+                "ref": "d8003a456d14a3deb8054cdaa529ffbf02d9b262",
+                "path": "compiler-rt/LICENSE.TXT",
+                "url": "https://github.com/llvm/llvm-project/blob/d8003a456d14a3deb8054cdaa529ffbf02d9b262/compiler-rt/LICENSE.TXT",
+                "git_blob_sha1": "5a79a1b9d5cb0af9a779751f07033e44ca3b14d8",
+            },
+        },
+        {
             "id": "blake2-cc0-notice",
             "source_file": policy["blake2_notice_source"],
             "bundle_path": "licenses/cpython/BLAKE2-CC0-NOTICE.txt",
@@ -735,6 +749,24 @@ def collect_android_runtime_license_bundle(
                 "purpose": "build Frostwork Android native wheels against the official CPython runtime ABI; not the official runtime's compiler toolchain",
             },
             "components": components,
+            "toolchain_components": [
+                {
+                    "name": "LLVM compiler-rt runtime builtins",
+                    "version": "Clang 18.0.4 / clang-r522817d",
+                    "source_commit": "d8003a456d14a3deb8054cdaa529ffbf02d9b262",
+                    "license_expression": "Apache-2.0 WITH LLVM-exception",
+                    "license_file_ids": ["llvm-compiler-rt-license"],
+                    "linkage_status": (
+                        "available as the NDK Clang target runtime; static inclusion in the "
+                        "official CPython runtime ELF files is not confirmed"
+                    ),
+                    "redistribution_status": "unconfirmed",
+                    "evidence_limit": (
+                        "all 80 runtime ELF files retain .dynsym but have no .symtab; "
+                        "stripped symbol tables cannot establish compiler-rt object inclusion"
+                    ),
+                }
+            ],
             "build_only_components": [dict(item) for item in BUILD_ONLY_COMPONENTS],
             "system_dependency_review": [
                 {
@@ -757,6 +789,8 @@ def collect_android_runtime_license_bundle(
             },
             "audit_followups": [
                 "Audit every ELF object in the exact official runtime archive for DT_NEEDED entries and statically linked compiler-runtime components from NDK r27d.",
+                "Obtain original official CPython link maps or unstripped build outputs to determine whether compiler-rt objects were incorporated; stripped runtime ELF files cannot prove or disprove static inclusion.",
+                "The LLVM compiler-rt license is included conservatively because NDK Clang provides it as the target runtime; its redistribution in the official runtime remains unconfirmed.",
                 "Review compiler-runtime provenance and licensing for official runtime NDK r27d, BeeWare dependency NDK r27b/r27c, and Frostwork wheel-build NDK r30; none of these toolchains is copied wholesale into the runtime archive.",
                 "Confirm Android platform-provided libraries are not copied into the runtime payload and record their platform license provenance.",
                 "Review CPython Doc/license.rst together with per-file source headers; CPython describes its incorporated-software list as incomplete.",

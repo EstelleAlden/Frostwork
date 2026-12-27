@@ -604,6 +604,15 @@ jobs:
               manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
               assert manifest["runtime"]["version"] == version
               assert manifest["license_bundle"]["file_count"] == len(manifest["license_files"])
+              compiler_rt = manifest["toolchain_components"]
+              assert len(compiler_rt) == 1
+              assert compiler_rt[0]["license_expression"] == "Apache-2.0 WITH LLVM-exception"
+              assert compiler_rt[0]["redistribution_status"] == "unconfirmed"
+              assert any(
+                  record["id"] == "llvm-compiler-rt-license"
+                  and record["source"]["git_blob_sha1"] == "5a79a1b9d5cb0af9a779751f07033e44ca3b14d8"
+                  for record in manifest["license_files"]
+              )
               for record in manifest["license_files"]:
                   path = bundle / record["path"]
                   assert path.is_file() and path.stat().st_size == record["size_bytes"]
