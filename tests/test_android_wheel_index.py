@@ -130,6 +130,60 @@ def test_builds_deterministic_index_for_both_python_targets(tmp_path):
     ]
 
 
+def test_accepts_license_audited_schema_two_manifest(tmp_path):
+    root = tmp_path / "android-native"
+    manifest = _write_wheelhouse(root)
+    payload = json.loads(manifest.read_text())
+    payload.update({
+        "schema_version": 2,
+        "license_manifest": {
+            "path": "license-manifest.json",
+            "size_bytes": 1,
+            "sha256": "b" * 64,
+            "schema_version": 1,
+        },
+        "third_party_notices": {
+            "path": "THIRD_PARTY_NOTICES.txt",
+            "size_bytes": 1,
+            "sha256": "c" * 64,
+        },
+        "license_bundle": {
+            "directory": "licenses",
+            "file_count": 1,
+            "total_size_bytes": 1,
+            "base_manifest_sha256": "d" * 64,
+        },
+        "dependency_closure": {
+            "complete": False,
+            "unbundled_dependencies": ["pycparser"],
+        },
+    })
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    output = build_android_wheel_index(
+        wheelhouse_root=root, output_path=root / "index.json", source_commit=SOURCE_COMMIT
+    )
+
+    assert output.is_file() and output.stat().st_size > 0
+    index = json.loads(output.read_text(encoding="utf-8"))
+    assert len(index["wheelhouses"]) == 1
+    assert index["wheelhouses"][0]["python_minor"] == "3.14"
+    assert len(index["wheelhouses"][0]["wheels"]) == 1
+
+
+def test_rejects_unsupported_wheelhouse_manifest_schema(tmp_path):
+    root = tmp_path / "android-native"
+    manifest = _write_wheelhouse(root)
+    payload = json.loads(manifest.read_text())
+    payload["schema_version"] = 3
+    manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(WheelIndexError, match="unsupported wheelhouse manifest schema"):
+        build_android_wheel_index(
+            wheelhouse_root=root, output_path=root / "index.json", source_commit=SOURCE_COMMIT
+        )
+
+
 def test_rejects_wheel_hash_mismatch(tmp_path):
     root = tmp_path / "android-native"
     manifest = _write_wheelhouse(root)
