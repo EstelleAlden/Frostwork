@@ -961,9 +961,16 @@ def _build_notices(
                 )
             )
             for license_file in component.get("license_files", []):
-                lines.append("    License: {}".format(license_file["path"]))
+                # Wheel-internal records and separately bundled source records use different path keys.
+                path = license_file.get("path") or license_file.get("path_in_wheel")
+                if not path:
+                    raise LicenseBundleError("component license record is missing its path")
+                lines.append("    License: {}".format(path))
             for attribution_file in component.get("attribution_files", []):
-                lines.append("    Attribution: {}".format(attribution_file["path"]))
+                path = attribution_file.get("path") or attribution_file.get("path_in_wheel")
+                if not path:
+                    raise LicenseBundleError("component attribution record is missing its path")
+                lines.append("    Attribution: {}".format(path))
             for data_file in component.get("data_files", []):
                 lines.append("    Bundled data: {}".format(data_file["path_in_wheel"]))
         lines.append("")

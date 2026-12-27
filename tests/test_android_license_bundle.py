@@ -284,3 +284,4 @@ def test_collect_android_license_bundle_end_to_end_and_replaces_manifest_atomica
     assert "Mozilla NSS CA certificate bundle" in notice_text
     assert "licenses/bcrypt-crates/demo-crate-1.0.0/LICENSE" in notice_text
     assert "licenses/libffi/" in notice_text
+    assert "certifi-3.14.10.dist-info/licenses/LICENSE" in notice_text or "certifi-3.14.10.dist-info" in notice_text or "certifi-2026.10.19.dist-info" in notice_text
