@@ -209,11 +209,14 @@ jobs:
           assert report["runtime"]["version"] == lock["cpython"]["version"]
           assert report["runtime"]["archive_sha256"] == lock["cpython"]["sha256"]
           assert report["summary"]["elf_count"] > 0
-          print("Runtime ELF audit: {} ELF files; {} unresolved SONAMEs: {}".format(
+          print("Runtime ELF audit: {} ELF files; {} unresolved SONAMEs; {} absolute RPATH/RUNPATH entries ({})".format(
               report["summary"]["elf_count"],
               len(report["summary"]["unresolved_dependencies"]),
-              report["summary"]["unresolved_dependencies"],
+              report["summary"]["absolute_search_path_count"],
+              report["summary"]["search_path_review_status"],
           ))
+          print("Unresolved SONAMEs: {}".format(report["summary"]["unresolved_dependencies"]))
+          print("Absolute search paths: {}".format(report["summary"]["absolute_search_paths"]))
           PY
       - name: Download and build pinned bzip2 Android ARM64 dependency
         run: |
@@ -619,6 +622,12 @@ jobs:
               assert report["runtime"]["version"] == version
               assert report["runtime"]["archive_sha256"] == lock["cpython"]["sha256"]
               assert report["summary"]["elf_count"] > 0
+              assert report["summary"]["absolute_search_path_count"] == len(
+                  report["summary"]["absolute_search_paths"]
+              )
+              assert report["summary"]["search_path_review_status"] in {
+                  "clean", "review_required"
+              }
           PY
       - name: Build verified Android wheel index
         run: |

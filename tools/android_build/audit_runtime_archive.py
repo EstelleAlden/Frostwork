@@ -282,6 +282,17 @@ def audit_runtime_archive(
         name for name, classification in dependency_classifications.items()
         if classification == "unresolved"
     )
+    absolute_search_paths = []
+    for record in elf_records:
+        for tag, entries in (("RPATH", record["rpath"]), ("RUNPATH", record["runpath"])):
+            for entry in entries:
+                for path_entry in entry.split(":"):
+                    if path_entry.startswith("/"):
+                        absolute_search_paths.append({
+                            "elf": record["path"],
+                            "tag": tag,
+                            "path": path_entry,
+                        })
     report: dict[str, Any] = {
         "schema_version": 1,
         "status": "completed",
@@ -319,11 +330,15 @@ def audit_runtime_archive(
                 name: sorted(dependency_users[name]) for name in unresolved
             },
             "dependency_resolution_status": "complete" if not unresolved else "review_required",
+            "absolute_search_path_count": len(absolute_search_paths),
+            "absolute_search_paths": absolute_search_paths,
+            "search_path_review_status": "review_required" if absolute_search_paths else "clean",
         },
         "elf_files": elf_records,
         "limitations": [
             "DT_NEEDED reports dynamic dependencies only; it does not identify statically linked compiler-rt or other static code.",
             "The NDK sysroot is used only as an Android system SONAME catalog; it does not identify the runtime archive's build toolchain.",
+            "Absolute RPATH/RUNPATH entries are flagged for review; their presence alone does not prove load failure because Bionic also checks namespace accessibility and default search paths.",
         ],
     }
 
@@ -395,6 +410,8 @@ def main() -> int:
         "elf_count": report["summary"]["elf_count"],
         "dependency_resolution_status": report["summary"]["dependency_resolution_status"],
         "unresolved_dependencies": report["summary"]["unresolved_dependencies"],
+        "absolute_search_path_count": report["summary"]["absolute_search_path_count"],
+        "search_path_review_status": report["summary"]["search_path_review_status"],
         "output": str(Path(args.output)),
         "output_size_bytes": Path(args.output).stat().st_size,
     }, indent=2, sort_keys=True))

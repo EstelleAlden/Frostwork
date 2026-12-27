@@ -99,10 +99,35 @@ def test_audits_runtime_elf_dependencies_and_writes_verified_report(tmp_path):
     assert result["summary"]["android_system_dependencies"] == ["libc.so", "liblog.so"]
     assert result["summary"]["unresolved_dependencies"] == []
     assert result["summary"]["dependency_resolution_status"] == "complete"
+    assert result["summary"]["absolute_search_path_count"] == 0
+    assert result["summary"]["absolute_search_paths"] == []
+    assert result["summary"]["search_path_review_status"] == "clean"
     assert output.is_file() and output.stat().st_size > 0
     written = json.loads(output.read_text(encoding="utf-8"))
     assert written["runtime"]["archive_sha256"] == result["runtime"]["archive_sha256"]
     assert written["runtime"]["archive_sha256_verified"] is True
+
+
+def test_flags_absolute_runpath_entries_for_manual_review(tmp_path):
+    dynamic = """Dynamic section at offset 0x100 contains 2 entries:
+ 0x000000000000000e (SONAME) Library soname: [libpython3.14.so]
+ 0x000000000000001d (RUNPATH) Library runpath: [/usr/local/lib:$ORIGIN/../lib]
+"""
+
+    def fake_run(command, **kwargs):
+        return SimpleNamespace(returncode=0, stdout=dynamic, stderr="")
+
+    result, _ = _run_audit(tmp_path, fake_run)
+    assert result["summary"]["dependency_resolution_status"] == "complete"
+    assert result["summary"]["absolute_search_path_count"] == 1
+    assert result["summary"]["absolute_search_paths"] == [
+        {
+            "elf": "lib/libpython3.14.so",
+            "tag": "RUNPATH",
+            "path": "/usr/local/lib",
+        }
+    ]
+    assert result["summary"]["search_path_review_status"] == "review_required"
 
 
 def test_reports_unresolved_dynamic_dependency_without_silently_classifying_it_as_system(tmp_path):
