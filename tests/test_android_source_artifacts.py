@@ -135,3 +135,63 @@ def test_safe_extract_source_tarball_rejects_symlinks(tmp_path):
         bundle.addfile(info)
     with pytest.raises(SourceArtifactError, match="special file"):
         safe_extract_source_tarball(archive, tmp_path / "out")
+
+
+
+def test_verify_sha256_rejects_missing_file(tmp_path):
+    with pytest.raises(SourceArtifactError, match="source archive is missing"):
+        verify_sha256(tmp_path / "missing.tgz", "0" * 64)
+
+
+def test_verify_sha256_rejects_empty_file(tmp_path):
+    artifact = tmp_path / "empty.tgz"
+    artifact.write_bytes(b"")
+    empty_digest = hashlib.sha256(b"").hexdigest()
+    with pytest.raises(SourceArtifactError, match="source archive is empty"):
+        verify_sha256(artifact, empty_digest)
+
+
+def test_download_verified_source_accepts_github_release_asset_redirect(tmp_path):
+    payload = b"pinned GitHub release asset"
+    expected = hashlib.sha256(payload).hexdigest()
+    destination = tmp_path / "libcurl-impersonate.tar.gz"
+
+    def opener(request: Request, timeout: int):
+        assert request.full_url.startswith("https://github.com/lexiforest/curl-impersonate/releases/")
+        assert timeout == 60
+        return FakeResponse(
+            payload,
+            "https://release-assets.githubusercontent.com/github-production-release-asset/example",
+        )
+
+    result = download_verified_source(
+        "https://github.com/lexiforest/curl-impersonate/releases/download/v2.4.2/libcurl-impersonate.tar.gz",
+        expected,
+        destination,
+        opener=opener,
+    )
+    assert result == destination
+    assert destination.is_file()
+    assert destination.stat().st_size == len(payload)
+    assert destination.read_bytes() == payload
+
+
+def test_download_verified_source_rejects_empty_download_even_with_matching_hash(tmp_path):
+    destination = tmp_path / "empty.tar.gz"
+
+    def opener(request: Request, timeout: int):
+        return FakeResponse(b"", request.full_url)
+
+    with pytest.raises(SourceArtifactError, match="missing or empty file"):
+        download_verified_source(
+            "https://github.com/source.tgz",
+            hashlib.sha256(b"").hexdigest(),
+            destination,
+            opener=opener,
+        )
+    assert not destination.exists()
+
+
+def test_safe_extract_source_tarball_rejects_missing_archive(tmp_path):
+    with pytest.raises(SourceArtifactError, match="source archive is missing"):
+        safe_extract_source_tarball(tmp_path / "missing.tar.gz", tmp_path / "out")

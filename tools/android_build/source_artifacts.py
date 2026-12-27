@@ -16,11 +16,22 @@ class SourceArtifactError(ValueError):
     """Raised when a source archive fails provenance or extraction checks."""
 
 
-ALLOWED_SOURCE_HOSTS = {"www.python.org", "github.com", "codeload.github.com", "pypi.org", "files.pythonhosted.org"}
+ALLOWED_SOURCE_HOSTS = {
+    "www.python.org",
+    "github.com",
+    "codeload.github.com",
+    "pypi.org",
+    "files.pythonhosted.org",
+    "release-assets.githubusercontent.com",
+}
 
 
 def verify_sha256(path: str | Path, expected_sha256: str) -> str:
     path = Path(path)
+    if not path.is_file():
+        raise SourceArtifactError(f"source archive is missing: {path}")
+    if path.stat().st_size <= 0:
+        raise SourceArtifactError(f"source archive is empty: {path}")
     if not re.fullmatch(r"[0-9a-f]{64}", expected_sha256 or ""):
         raise SourceArtifactError("expected SHA-256 must be 64 lowercase hexadecimal characters")
     digest = hashlib.sha256()
@@ -62,12 +73,16 @@ def download_verified_source(
                 while chunk := response.read(1024 * 1024):
                     digest.update(chunk)
                     output.write(chunk)
+        if not temporary.is_file() or temporary.stat().st_size <= 0:
+            raise SourceArtifactError(f"source download produced a missing or empty file: {destination}")
         actual = digest.hexdigest()
         if actual != expected_sha256:
             raise SourceArtifactError(
                 f"SHA-256 mismatch for {destination.name}: expected {expected_sha256}, got {actual}"
             )
         os.replace(temporary, destination)
+        if not destination.is_file() or destination.stat().st_size <= 0:
+            raise SourceArtifactError(f"verified source output is missing or empty after replacement: {destination}")
         return destination
     except Exception:
         temporary.unlink(missing_ok=True)
@@ -78,6 +93,11 @@ def safe_extract_source_tarball(
     archive_path: str | Path,
     destination: str | Path,
 ) -> Path:
+    archive_path = Path(archive_path)
+    if not archive_path.is_file():
+        raise SourceArtifactError(f"source archive is missing: {archive_path}")
+    if archive_path.stat().st_size <= 0:
+        raise SourceArtifactError(f"source archive is empty: {archive_path}")
     destination = Path(destination)
     if destination.exists() and (destination.is_symlink() or not destination.is_dir()):
         raise SourceArtifactError("extraction destination must be a real directory")
