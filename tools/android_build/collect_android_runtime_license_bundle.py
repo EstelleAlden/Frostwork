@@ -478,9 +478,9 @@ def _license_file_specs(policy: dict[str, Any]) -> list[dict[str, Any]]:
             "component": "LLVM compiler-rt runtime builtins",
             "source": {
                 "repository": "llvm/llvm-project",
-                "ref": "d8003a456d14a3deb8054cdaa529ffbf02d9b262",
+                "ref": "3c92011b600bdf70424e2547594dd461fe411a41",
                 "path": "compiler-rt/LICENSE.TXT",
-                "url": "https://github.com/llvm/llvm-project/blob/d8003a456d14a3deb8054cdaa529ffbf02d9b262/compiler-rt/LICENSE.TXT",
+                "url": "https://github.com/llvm/llvm-project/blob/3c92011b600bdf70424e2547594dd461fe411a41/compiler-rt/LICENSE.TXT",
                 "git_blob_sha1": "5a79a1b9d5cb0af9a779751f07033e44ca3b14d8",
             },
         },
@@ -753,7 +753,7 @@ def collect_android_runtime_license_bundle(
                 {
                     "name": "LLVM compiler-rt runtime builtins",
                     "version": "Clang 18.0.4 / clang-r522817d",
-                    "source_commit": "d8003a456d14a3deb8054cdaa529ffbf02d9b262",
+                    "source_commit": "3c92011b600bdf70424e2547594dd461fe411a41",
                     "license_expression": "Apache-2.0 WITH LLVM-exception",
                     "license_file_ids": ["llvm-compiler-rt-license"],
                     "linkage_status": (

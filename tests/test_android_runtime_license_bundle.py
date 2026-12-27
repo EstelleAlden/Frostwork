@@ -87,7 +87,7 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
         item for item in manifest["license_files"] if item["id"] == "llvm-compiler-rt-license"
     )
     assert compiler_rt_license["source"]["repository"] == "llvm/llvm-project"
-    assert compiler_rt_license["source"]["ref"] == "d8003a456d14a3deb8054cdaa529ffbf02d9b262"
+    assert compiler_rt_license["source"]["ref"] == "3c92011b600bdf70424e2547594dd461fe411a41"
     assert compiler_rt_license["source"]["git_blob_sha1"] == "5a79a1b9d5cb0af9a779751f07033e44ca3b14d8"
     assert components["Expat"]["version"] == "2.11.0"
     assert components["libmpdec"]["version"] == "2.5.1"
