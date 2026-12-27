@@ -89,7 +89,7 @@ The successful CI build covers these real build paths:
 - Installation and runtime exercise of the resulting Android wheels and their dependencies in the managed official-CPython Android testbed.
 - Upstream Android wheel verification and runtime checks for curl-cffi 0.17.1 and MarkupSafe 3.0.4.
 
-The latest API 24 CI run completed the native-backend test group with **133 passed** for each of CPython 3.14 and 3.15, then assembled and uploaded separate wheelhouse artifacts for both versions. These results establish the listed build and test paths only; they do not imply that arbitrary C/C++/Rust projects will build without package-specific recipes or patches.
+The latest API 24 CI run completed the native-backend test group with **133 passed** for each of CPython 3.14 and 3.15, then assembled and uploaded separate wheelhouse artifacts for both versions. These results establish the listed build and test paths only; they do not imply that arbitrary C/C++/Rust projects will build without package-specific recipes or patches. The package artifact also carries separately verified CPython runtime license bundles for both exact official Android runtime archives; see [Android runtime license inventory](docs/ANDROID_RUNTIME_LICENSES.md). Runtime ELF dependency and physical-device audits remain separate gates.
 
 ## Dependencies explained
 

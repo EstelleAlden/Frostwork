@@ -438,7 +438,7 @@ jobs:
       - name: Install backend test dependency
         run: python -m pip install "pytest>=8"
       - name: Run backend manifest, runtime-probe, ELF-audit, and license-bundle tests
-        run: python -m pytest -q tests/test_android_cffi_builder.py tests/test_android_build_manifest.py tests/test_android_runtime_probe.py tests/test_android_runtime_probe_runner.py tests/test_android_native_probe_builder.py tests/test_android_native_probe_wheel.py tests/test_android_native_elf_audit.py tests/test_android_pep517_probe_builder.py tests/test_android_pyyaml_builder.py tests/test_android_pyo3_maturin_builder.py tests/test_android_bcrypt_builder.py tests/test_android_bzip2_builder.py tests/test_android_xz_builder.py tests/test_android_libffi_builder.py tests/test_android_source_artifacts.py tests/test_android_wheelhouse_manifest.py tests/test_android_license_bundle.py
+        run: python -m pytest -q tests/test_android_cffi_builder.py tests/test_android_build_manifest.py tests/test_android_runtime_probe.py tests/test_android_runtime_probe_runner.py tests/test_android_native_probe_builder.py tests/test_android_native_probe_wheel.py tests/test_android_native_elf_audit.py tests/test_android_pep517_probe_builder.py tests/test_android_pyyaml_builder.py tests/test_android_pyo3_maturin_builder.py tests/test_android_bcrypt_builder.py tests/test_android_bzip2_builder.py tests/test_android_xz_builder.py tests/test_android_libffi_builder.py tests/test_android_source_artifacts.py tests/test_android_wheelhouse_manifest.py tests/test_android_license_bundle.py tests/test_android_runtime_license_bundle.py
       - name: Assemble audited Android wheelhouse with ABI provenance
         run: |
           set -euo pipefail
@@ -515,6 +515,41 @@ jobs:
           pattern: Frostwork-Android-Wheels-*
           path: dist/android-native
           merge-multiple: false
+      - name: Collect official CPython Android runtime license bundles
+        run: |
+          set -euo pipefail
+          python -m tools.android_build.collect_android_runtime_license_bundle \
+            --lock toolchains/android-arm64-cpython-3.14.json \
+            --source-commit "$GITHUB_SHA" \
+            --output-dir dist/android-native/runtime-licenses/cpython-3.14.11
+          python -m tools.android_build.collect_android_runtime_license_bundle \
+            --lock toolchains/android-arm64-cpython-3.15.json \
+            --source-commit "$GITHUB_SHA" \
+            --output-dir dist/android-native/runtime-licenses/cpython-3.15.3
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          root = Path("dist/android-native/runtime-licenses")
+          expected = {
+              "cpython-3.14.11": "3.14.11",
+              "cpython-3.15.3": "3.15.3",
+          }
+          for folder, version in expected.items():
+              bundle = root / folder
+              manifest_path = bundle / "runtime-license-manifest.json"
+              notices_path = bundle / "THIRD_PARTY_NOTICES.txt"
+              assert manifest_path.is_file() and manifest_path.stat().st_size > 0
+              assert notices_path.is_file() and notices_path.stat().st_size > 0
+              manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+              assert manifest["runtime"]["version"] == version
+              assert manifest["license_bundle"]["file_count"] == len(manifest["license_files"])
+              for record in manifest["license_files"]:
+                  path = bundle / record["path"]
+                  assert path.is_file() and path.stat().st_size == record["size_bytes"]
+                  assert hashlib.sha256(path.read_bytes()).hexdigest() == record["sha256"]
+          PY
       - name: Build verified Android wheel index
         run: |
           python tools/android_build/build_android_wheel_index.py \
