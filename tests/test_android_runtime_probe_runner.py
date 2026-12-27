@@ -679,3 +679,17 @@ def test_runtime_probe_installer_accepts_only_pinned_pycparser_universal_wheel(t
         install_android_wheels_with_host_pip(
             "python3", tmp_path / "site-packages", [cffi, bad], run=fake_run,
         )
+
+
+def test_runtime_probe_runner_installs_and_exercises_brotli_android_wheel():
+    command = build_probe_command(
+        "python3", "/tmp/cpython-android/android.py", "/tmp/probe-site-packages",
+        brotli_wheel="/tmp/brotli/brotli-1.2.1-cp314-cp314-android_24_arm64_v8a.whl",
+    )
+    code = command[9]
+    assert "FROSTWORK_ANDROID_BROTLI_PIP_INSTALL=success" in code
+    assert "import brotli" in code
+    assert "brotli.compress(payload, quality=9)" in code
+    assert "brotli.decompress(compressed) == payload" in code
+    assert "FROSTWORK_ANDROID_BROTLI=success" in code
+

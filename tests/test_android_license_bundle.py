@@ -79,7 +79,7 @@ def test_pinned_upstream_license_blobs_match_repository_files():
 
 def test_wheel_license_policy_covers_all_shipped_wheels():
     assert set(bundle.WHEEL_LICENSE_POLICY) == {
-        "bcrypt", "certifi", "cffi", "curl-cffi", "markupsafe", "pycparser", "pyyaml"
+        "bcrypt", "brotli", "certifi", "cffi", "curl-cffi", "markupsafe", "pycparser", "pyyaml"
     }
     assert bundle.WHEEL_LICENSE_POLICY["cffi"]["license_expression"] == "MIT-0"
     assert bundle.WHEEL_LICENSE_POLICY["bcrypt"]["license_expression"] == "Apache-2.0"
@@ -87,6 +87,8 @@ def test_wheel_license_policy_covers_all_shipped_wheels():
     assert bundle.WHEEL_LICENSE_POLICY["pycparser"]["version"] == "3.12"
     assert bundle.WHEEL_LICENSE_POLICY["pycparser"]["license_expression"] == "BSD-3-Clause"
     assert bundle.WHEEL_LICENSE_POLICY["pycparser"]["metadata_field"] == "License-Expression"
+    assert bundle.WHEEL_LICENSE_POLICY["brotli"]["version"] == "1.2.1"
+    assert bundle.WHEEL_LICENSE_POLICY["brotli"]["license_expression"] == "MIT"
 
 
 def test_curl_dependency_policy_marks_android_cares_unlinked():
@@ -143,6 +145,8 @@ def test_collect_android_license_bundle_end_to_end_and_replaces_manifest_atomica
     records = []
     records.append(_write_test_wheel(wheelhouse, "bcrypt", "5.1.0", "License", "Apache-2.0",
                                      native_files=("bcrypt/_bcrypt.abi3.so",)))
+    records.append(_write_test_wheel(wheelhouse, "brotli", "1.2.1", "License", "MIT",
+                                     native_files=("_brotli.cpython-315-aarch64-linux-android.so",)))
     records.append(_write_test_wheel(wheelhouse, "certifi", "2026.10.19", "License", "MPL-2.0",
                                      data_files=("certifi/cacert.pem",)))
     records.append(_write_test_wheel(wheelhouse, "cffi", "2.1.1", "License-Expression", "MIT-0",
@@ -271,7 +275,7 @@ def test_collect_android_license_bundle_end_to_end_and_replaces_manifest_atomica
     assert updated["license_bundle"]["base_manifest_sha256"] == hashlib.sha256(original_bytes).hexdigest()
     assert updated["dependency_closure"]["complete"] is True
     assert updated["dependency_closure"]["unbundled_dependencies"] == []
-    assert len(license_manifest["packages"]) == 7
+    assert len(license_manifest["packages"]) == 8
     assert [item["name"] for item in license_manifest["unbundled_dependencies"]] == []
     pycparser = next(item for item in license_manifest["packages"] if item["normalized_name"] == "pycparser")
     assert pycparser["version"] == "3.12"

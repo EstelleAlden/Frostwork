@@ -361,6 +361,31 @@ jobs:
           wheel="$(find /tmp/pycparser-wheelhouse -maxdepth 1 -name 'pycparser-3.12-py3-none-any.whl' -print -quit)"
           test -n "$wheel"
           echo "PYCPARSER_ANDROID_WHEEL=$wheel" >> "$GITHUB_ENV"
+      - name: Download and verify Brotli 1.2.1 source distribution
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          from tools.android_build.source_artifacts import download_verified_source
+          download_verified_source(
+              "https://files.pythonhosted.org/packages/cf/81/1546c983678a9b4e77cb4718eaedd1b2caf24a6cdbf1eb8775938d22aff7/brotli-1.2.1.tar.gz",
+              "02b2f7b5a83485efe448a44ddf7983def05c3bb1dcf917d4f7154070260e13de",
+              Path("/tmp/brotli-1.2.1.tar.gz"),
+          )
+          PY
+      - name: Build and audit Brotli 1.2.1 Android ARM64 wheel through PEP 517
+        run: |
+          set -euo pipefail
+          prefix="$(find "$RUNNER_TEMP/cpython-release" -type d -name prefix -print -quit)"
+          test -n "$prefix"
+          python -m tools.android_build.build_brotli_android \
+            --prefix "$prefix" --ndk "$ANDROID_HOME/ndk/30.0.16248370" \
+            --python-minor "${{ matrix.python-minor }}" --api 24 \
+            --source-archive /tmp/brotli-1.2.1.tar.gz \
+            --output-dir "$RUNNER_TEMP/brotli-wheelhouse"
+          wheel="$(find "$RUNNER_TEMP/brotli-wheelhouse" -maxdepth 1 -name '*.whl' -print -quit)"
+          test -n "$wheel" && test -s "$wheel"
+          echo "BROTLI_ANDROID_WHEEL=$wheel" >> "$GITHUB_ENV"
       - name: Download and verify pinned certifi 2026.10.19 universal wheel
         run: |
           set -euo pipefail
@@ -480,17 +505,19 @@ jobs:
             --cffi-wheel "$CFFI_ANDROID_WHEEL" \
             --pycparser-wheel "$PYCPARSER_ANDROID_WHEEL" \
             --certifi-wheel "$CERTIFI_ANDROID_WHEEL" \
-            --curl-cffi-wheel "$CURL_CFFI_ANDROID_WHEEL"
+            --curl-cffi-wheel "$CURL_CFFI_ANDROID_WHEEL" \\
+            --brotli-wheel "$BROTLI_ANDROID_WHEEL"
       - name: Install backend test dependency
         run: python -m pip install "pytest>=8"
       - name: Run backend manifest, runtime-probe, ELF-audit, and license-bundle tests
-        run: python -m pytest -q tests/test_android_cffi_builder.py tests/test_android_build_manifest.py tests/test_android_runtime_probe.py tests/test_android_runtime_probe_runner.py tests/test_android_native_probe_builder.py tests/test_android_native_probe_wheel.py tests/test_android_native_elf_audit.py tests/test_android_pep517_probe_builder.py tests/test_android_pyyaml_builder.py tests/test_android_pyo3_maturin_builder.py tests/test_android_bcrypt_builder.py tests/test_android_bzip2_builder.py tests/test_android_xz_builder.py tests/test_android_libffi_builder.py tests/test_android_source_artifacts.py tests/test_android_wheelhouse_manifest.py tests/test_android_license_bundle.py tests/test_android_runtime_license_bundle.py tests/test_android_runtime_archive_audit.py
+        run: python -m pytest -q tests/test_android_cffi_builder.py tests/test_android_build_manifest.py tests/test_android_runtime_probe.py tests/test_android_runtime_probe_runner.py tests/test_android_native_probe_builder.py tests/test_android_native_probe_wheel.py tests/test_android_native_elf_audit.py tests/test_android_pep517_probe_builder.py tests/test_android_pyyaml_builder.py tests/test_android_pyo3_maturin_builder.py tests/test_android_bcrypt_builder.py tests/test_android_brotli_builder.py tests/test_android_bzip2_builder.py tests/test_android_xz_builder.py tests/test_android_libffi_builder.py tests/test_android_source_artifacts.py tests/test_android_wheelhouse_manifest.py tests/test_android_license_bundle.py tests/test_android_runtime_license_bundle.py tests/test_android_runtime_archive_audit.py
       - name: Assemble audited Android wheelhouse with ABI provenance
         run: |
           set -euo pipefail
           python -m tools.android_build.collect_android_wheelhouse \
             --built-wheel "$PYYAML_ANDROID_WHEEL" \
             --built-wheel "$BCRYPT_ANDROID_WHEEL" \
+            --built-wheel "$BROTLI_ANDROID_WHEEL" \\
             --built-wheel "$CFFI_ANDROID_WHEEL" \
             --upstream-wheel "$MARKUPSAFE_ANDROID_WHEEL" \
             --upstream-wheel "$CERTIFI_ANDROID_WHEEL" \

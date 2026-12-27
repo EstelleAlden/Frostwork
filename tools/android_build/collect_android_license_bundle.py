@@ -71,6 +71,11 @@ LLVM_LIBCXX_LICENSE_SOURCE = (
 )
 
 WHEEL_LICENSE_POLICY = {
+    "brotli": {
+        "version": "1.2.1",
+        "license_expression": "MIT",
+        "metadata_field": "License",
+    },
     "bcrypt": {
         "version": "5.1.0",
         "license_expression": "Apache-2.0",

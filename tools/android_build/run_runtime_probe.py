@@ -91,6 +91,7 @@ def build_probe_command(
     cffi_wheel: str | Path | None = None,
     certifi_wheel: str | Path | None = None,
     curl_cffi_wheel: str | Path | None = None,
+    brotli_wheel: str | Path | None = None,
 ) -> list[str]:
     """Build the official testbed invocation for runtime and optional C-extension probes."""
     probe_code = (
@@ -102,11 +103,11 @@ def build_probe_command(
         "assert result['validation']['passed'], result['validation']['errors']; "
     )
     selected_wheels = []
-    for wheel_kind, selected_wheel in (("native", native_wheel), ("package", package_wheel), ("markupsafe", markupsafe_wheel), ("pyo3", pyo3_wheel), ("bcrypt", bcrypt_wheel), ("cffi", cffi_wheel), ("curl_cffi", curl_cffi_wheel)):
+    for wheel_kind, selected_wheel in (("native", native_wheel), ("package", package_wheel), ("markupsafe", markupsafe_wheel), ("pyo3", pyo3_wheel), ("bcrypt", bcrypt_wheel), ("cffi", cffi_wheel), ("curl_cffi", curl_cffi_wheel), ("brotli", brotli_wheel)):
         if selected_wheel is None:
             continue
         wheel_match = re.fullmatch(
-            r"(?:frostwork_native_probe-0\.1\.0|pyyaml-6\.0\.4|markupsafe-3\.0\.4|frostwork_pyo3_probe-0\.1\.0|bcrypt-5\.1\.0|cffi-2\.1\.1|curl_cffi-0\.17\.1)-(cp3\d+)-(cp3\d+|abi3)-(android_\d+_arm64_v8a)\.whl",
+            r"(?:frostwork_native_probe-0\.1\.0|pyyaml-6\.0\.4|markupsafe-3\.0\.4|frostwork_pyo3_probe-0\.1\.0|bcrypt-5\.1\.0|cffi-2\.1\.1|curl_cffi-0\.17\.1|brotli-1\.2\.1)-(cp3\d+)-(cp3\d+|abi3)-(android_\d+_arm64_v8a)\.whl",
             Path(selected_wheel).name,
         )
         if not wheel_match or (wheel_match.group(2) != "abi3" and wheel_match.group(1) != wheel_match.group(2)):
@@ -142,6 +143,8 @@ def build_probe_command(
             probe_code += "print('FROSTWORK_ANDROID_CFFI_PIP_INSTALL=success'); "
         if any(kind == "curl_cffi" for kind, _, _ in selected_wheels):
             probe_code += "print('FROSTWORK_ANDROID_CURL_CFFI_PIP_INSTALL=success'); "
+        if any(kind == "brotli" for kind, _, _ in selected_wheels):
+            probe_code += "print('FROSTWORK_ANDROID_BROTLI_PIP_INSTALL=success'); "
         if certifi_wheel is not None:
             probe_code += "print('FROSTWORK_ANDROID_CERTIFI_PIP_INSTALL=success'); "
     if native_extension or native_wheel is not None:
@@ -188,6 +191,15 @@ def build_probe_command(
             "assert certifi.__version__ == '2026.10.19', certifi.__version__; "
             "assert os.path.isfile(certifi.where()), certifi.where(); "
             "print('FROSTWORK_ANDROID_CERTIFI=success'); "
+        )
+    if brotli_wheel is not None:
+        probe_code += (
+            "import brotli; "
+            "assert brotli.__version__ == '1.2.1', brotli.__version__; "
+            "payload = b'Frostwork Android ARM64 Brotli round-trip test\\x00' * 257; "
+            "compressed = brotli.compress(payload, quality=9); "
+            "assert compressed and brotli.decompress(compressed) == payload; "
+            "print('FROSTWORK_ANDROID_BROTLI=success'); "
         )
     if curl_cffi_wheel is not None:
         probe_code += (
@@ -239,6 +251,7 @@ def required_probe_markers(
     require_cffi: bool = False,
     require_certifi: bool = False,
     require_curl_cffi: bool = False,
+    require_brotli: bool = False,
 ) -> tuple[str, ...]:
     """Return every proof marker required for the selected Android runtime checks."""
     required = ["FROSTWORK_ANDROID_RUNTIME_PROBE="]
@@ -279,6 +292,8 @@ def required_probe_markers(
             "FROSTWORK_ANDROID_CURL_CFFI=",
             "FROSTWORK_ANDROID_CURL_CFFI_HTTP=success",
         ))
+    if require_brotli:
+        required.extend(("FROSTWORK_ANDROID_BROTLI_PIP_INSTALL=success", "FROSTWORK_ANDROID_BROTLI=success"))
     return tuple(required)
 
 
@@ -294,6 +309,7 @@ def validate_probe_output(
     require_cffi: bool = False,
     require_certifi: bool = False,
     require_curl_cffi: bool = False,
+    require_brotli: bool = False,
 ) -> None:
     """Fail closed unless the Android testbed emitted every requested proof marker."""
     required = required_probe_markers(
@@ -306,6 +322,7 @@ def validate_probe_output(
         require_cffi=require_cffi,
         require_certifi=require_certifi,
         require_curl_cffi=require_curl_cffi,
+        require_brotli=require_brotli,
     )
     missing = [marker for marker in required if marker not in output]
     if missing:
@@ -453,7 +470,7 @@ def install_android_wheels_with_host_pip(
         raise ProbeRunnerError("a host Python executable is required to install Android wheels")
 
     wheel_pattern = re.compile(
-        r"(?:frostwork_native_probe-0\.1\.0|pyyaml-6\.0\.4|markupsafe-3\.0\.4|frostwork_pyo3_probe-0\.1\.0|bcrypt-5\.1\.0|cffi-2\.1\.1|curl_cffi-0\.17\.1)-(cp3\d+)-(cp3\d+|abi3)-(android_\d+_arm64_v8a)\.whl",
+        r"(?:frostwork_native_probe-0\.1\.0|pyyaml-6\.0\.4|markupsafe-3\.0\.4|frostwork_pyo3_probe-0\.1\.0|bcrypt-5\.1\.0|cffi-2\.1\.1|curl_cffi-0\.17\.1|brotli-1\.2\.1)-(cp3\d+)-(cp3\d+|abi3)-(android_\d+_arm64_v8a)\.whl",
     )
     selected_wheels = []
     for path in selected_paths:
@@ -526,6 +543,7 @@ def run_runtime_probe(
     pycparser_wheel_path: str | Path | None = None,
     certifi_wheel_path: str | Path | None = None,
     curl_cffi_wheel_path: str | Path | None = None,
+    brotli_wheel_path: str | Path | None = None,
 ) -> None:
     """Run runtime and optional native-extension checks inside the Android testbed."""
     python_executable = python_executable or sys.executable
@@ -544,7 +562,7 @@ def run_runtime_probe(
     site_packages = temp_dir / "probe-site-packages"
     site_packages.mkdir(parents=True, exist_ok=True)
     shutil.copy2(probe_path, site_packages / "frostwork_android_probe.py")
-    if native_extension_path is not None and any(path is not None for path in (native_wheel_path, package_wheel_path, markupsafe_wheel_path, pyo3_wheel_path, bcrypt_wheel_path, cffi_wheel_path, pycparser_wheel_path, curl_cffi_wheel_path)):
+    if native_extension_path is not None and any(path is not None for path in (native_wheel_path, package_wheel_path, markupsafe_wheel_path, pyo3_wheel_path, bcrypt_wheel_path, cffi_wheel_path, pycparser_wheel_path, curl_cffi_wheel_path, brotli_wheel_path)):
         raise ProbeRunnerError("--native-extension cannot be combined with wheel installation")
     if native_extension_path is not None:
         native_extension_path = Path(native_extension_path)
@@ -564,9 +582,10 @@ def run_runtime_probe(
         cffi_wheel=(site_packages / ".wheelhouse" / Path(cffi_wheel_path).name if cffi_wheel_path is not None else None),
         certifi_wheel=(site_packages / ".wheelhouse" / Path(certifi_wheel_path).name if certifi_wheel_path is not None else None),
         curl_cffi_wheel=(site_packages / ".wheelhouse" / Path(curl_cffi_wheel_path).name if curl_cffi_wheel_path is not None else None),
+        brotli_wheel=(site_packages / ".wheelhouse" / Path(brotli_wheel_path).name if brotli_wheel_path is not None else None),
     )
     wheelhouse = site_packages / ".wheelhouse"
-    selected_paths = [path for path in (native_wheel_path, package_wheel_path, markupsafe_wheel_path, pyo3_wheel_path, bcrypt_wheel_path, cffi_wheel_path, pycparser_wheel_path, certifi_wheel_path, curl_cffi_wheel_path) if path is not None]
+    selected_paths = [path for path in (native_wheel_path, package_wheel_path, markupsafe_wheel_path, pyo3_wheel_path, bcrypt_wheel_path, cffi_wheel_path, pycparser_wheel_path, certifi_wheel_path, curl_cffi_wheel_path, brotli_wheel_path) if path is not None]
     if selected_paths:
         wheelhouse.mkdir(parents=True, exist_ok=True)
         for selected_path in selected_paths:
@@ -580,7 +599,7 @@ def run_runtime_probe(
         )
     required_markers = required_probe_markers(
         require_native_extension=native_extension_path is not None or native_wheel_path is not None,
-        require_wheel_install=native_wheel_path is not None or package_wheel_path is not None or markupsafe_wheel_path is not None or bcrypt_wheel_path is not None or cffi_wheel_path is not None or curl_cffi_wheel_path is not None,
+        require_wheel_install=native_wheel_path is not None or package_wheel_path is not None or markupsafe_wheel_path is not None or bcrypt_wheel_path is not None or cffi_wheel_path is not None or curl_cffi_wheel_path is not None or brotli_wheel_path is not None,
         require_pyyaml=package_wheel_path is not None,
         require_markupsafe=markupsafe_wheel_path is not None,
         require_pyo3=pyo3_wheel_path is not None,
@@ -588,6 +607,7 @@ def run_runtime_probe(
         require_cffi=cffi_wheel_path is not None,
         require_certifi=certifi_wheel_path is not None,
         require_curl_cffi=curl_cffi_wheel_path is not None,
+        require_brotli=brotli_wheel_path is not None,
     )
     completed = run_testbed_with_retries(
         command, cwd=release_root, required_markers=required_markers
@@ -600,7 +620,7 @@ def run_runtime_probe(
     validate_probe_output(
         output,
         require_native_extension=native_extension_path is not None or native_wheel_path is not None,
-        require_wheel_install=native_wheel_path is not None or package_wheel_path is not None or markupsafe_wheel_path is not None or bcrypt_wheel_path is not None or cffi_wheel_path is not None or curl_cffi_wheel_path is not None,
+        require_wheel_install=native_wheel_path is not None or package_wheel_path is not None or markupsafe_wheel_path is not None or bcrypt_wheel_path is not None or cffi_wheel_path is not None or curl_cffi_wheel_path is not None or brotli_wheel_path is not None,
         require_pyyaml=package_wheel_path is not None,
         require_markupsafe=markupsafe_wheel_path is not None,
         require_pyo3=pyo3_wheel_path is not None,
@@ -608,6 +628,7 @@ def run_runtime_probe(
         require_cffi=cffi_wheel_path is not None,
         require_certifi=certifi_wheel_path is not None,
         require_curl_cffi=curl_cffi_wheel_path is not None,
+        require_brotli=brotli_wheel_path is not None,
     )
 
 
@@ -625,6 +646,7 @@ def main() -> int:
     parser.add_argument("--pycparser-wheel", help="Pinned pycparser universal dependency wheel")
     parser.add_argument("--certifi-wheel", help="Pinned certifi universal dependency wheel")
     parser.add_argument("--curl-cffi-wheel", help="Pinned official curl_cffi Android ARM64 wheel")
+    parser.add_argument("--brotli-wheel", help="Brotli 1.2.1 Android ARM64 source-built wheel")
     args = parser.parse_args()
     if not Path(args.probe).is_file():
         parser.error(f"probe script does not exist: {args.probe}")
@@ -652,6 +674,8 @@ def main() -> int:
         parser.error(f"certifi wheel does not exist: {args.certifi_wheel}")
     if args.curl_cffi_wheel and not Path(args.curl_cffi_wheel).is_file():
         parser.error(f"curl_cffi wheel does not exist: {args.curl_cffi_wheel}")
+    if args.brotli_wheel and not Path(args.brotli_wheel).is_file():
+        parser.error(f"Brotli wheel does not exist: {args.brotli_wheel}")
     if bool(args.cffi_wheel) != bool(args.pycparser_wheel):
         parser.error("--cffi-wheel and --pycparser-wheel must be supplied together")
     if not os.environ.get("ANDROID_HOME"):
@@ -669,6 +693,7 @@ def main() -> int:
             pycparser_wheel_path=args.pycparser_wheel,
             certifi_wheel_path=args.certifi_wheel,
             curl_cffi_wheel_path=args.curl_cffi_wheel,
+            brotli_wheel_path=args.brotli_wheel,
         )
     return 0
 
