@@ -81,7 +81,7 @@ def _load_wheelhouse(
     except (OSError, json.JSONDecodeError) as exc:
         raise WheelIndexError(f"cannot read wheelhouse manifest {manifest_path}: {exc}") from exc
 
-    if manifest.get("schema_version") != 1:
+    if manifest.get("schema_version") not in (1, 2):
         raise WheelIndexError(f"unsupported wheelhouse manifest schema: {manifest_path}")
     source_commit = _required_text(manifest.get("source_commit"), "source_commit")
     if not _COMMIT.fullmatch(source_commit):
