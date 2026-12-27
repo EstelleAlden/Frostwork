@@ -8,6 +8,11 @@ The first recovered implementation came from DroidPy's pure-Python compatibility
 
 ## Project identity and related projects
 
+## Original concept and project authorship
+
+The original Frostwork concept and overall project direction were proposed by the project owner. This original authorship is distinct from the provenance of any particular implementation: the initial recovered pure-Python compatibility implementation is documented below, while subsequent code, build tooling, tests, and maintenance contributions are attributable according to their actual source history. The implementation's recovery history does not change the origin of the Frostwork concept.
+
+
 - **Frostwork source repository:** [sumengjin/Frostwork](https://github.com/sumengjin/Frostwork)
 - **DroidPy Android application:** [sumengjin/DroidPy-2.0](https://github.com/sumengjin/DroidPy-2.0)
 - **Original DroidPy repository:** [sumengjin/DroidPy](https://github.com/sumengjin/DroidPy) — historical reference; not the active native application repository.
