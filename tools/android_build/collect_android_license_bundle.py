@@ -281,10 +281,24 @@ def _validate_license_expression(value: Any, context: str) -> str:
     return expression
 
 
-def _read_tar_member_by_basename(archive_path: Path, basename: str) -> tuple[bytes, str]:
+def _read_tar_member_by_basename(
+    archive_path: Path,
+    basename: str,
+    expected_path: str | None = None,
+) -> tuple[bytes, str]:
     archive_path = Path(archive_path)
     if not archive_path.is_file() or archive_path.stat().st_size <= 0:
         raise LicenseBundleError("source archive is missing or empty: {}".format(archive_path))
+    if expected_path is not None:
+        expected_member_path = PurePosixPath(expected_path)
+        if (
+            expected_member_path.is_absolute()
+            or ".." in expected_member_path.parts
+            or expected_member_path.name != basename
+        ):
+            raise LicenseBundleError(
+                "expected archive member path is unsafe or mismatched: {}".format(expected_path)
+            )
     matches = []
     seen = set()
     try:
@@ -304,12 +318,15 @@ def _read_tar_member_by_basename(archive_path: Path, basename: str) -> tuple[byt
                 seen.add(name)
                 if member.isdev() or member.isfifo():
                     raise LicenseBundleError("archive contains a special file: {}".format(name))
-                if member.isfile() and path.name == basename:
+                if member.isfile() and (
+                    name == expected_path if expected_path is not None else path.name == basename
+                ):
                     matches.append(member)
             if len(matches) != 1:
+                selector = expected_path if expected_path is not None else basename
                 raise LicenseBundleError(
                     "expected exactly one {!r} file in {}; found {}".format(
-                        basename, archive_path, len(matches)
+                        selector, archive_path, len(matches)
                     )
                 )
             member = matches[0]
@@ -886,7 +903,11 @@ def _collect_pycparser_dependency(
     external_files: list[dict[str, Any]],
 ) -> dict[str, Any]:
     verify_sha256(archive_path, PYCPARSER_SHA256)
-    pkg_info, pkg_info_member = _read_tar_member_by_basename(archive_path, "PKG-INFO")
+    pkg_info, pkg_info_member = _read_tar_member_by_basename(
+        archive_path,
+        "PKG-INFO",
+        expected_path="pycparser-3.12/PKG-INFO",
+    )
     metadata = Parser().parsestr(pkg_info.decode("utf-8"))
     if metadata.get("Name") != "pycparser" or metadata.get("Version") != "3.12":
         raise LicenseBundleError("pycparser source archive PKG-INFO name/version mismatch")
