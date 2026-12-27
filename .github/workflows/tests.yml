@@ -505,7 +505,7 @@ jobs:
             --cffi-wheel "$CFFI_ANDROID_WHEEL" \
             --pycparser-wheel "$PYCPARSER_ANDROID_WHEEL" \
             --certifi-wheel "$CERTIFI_ANDROID_WHEEL" \
-            --curl-cffi-wheel "$CURL_CFFI_ANDROID_WHEEL" \\
+            --curl-cffi-wheel "$CURL_CFFI_ANDROID_WHEEL" \
             --brotli-wheel "$BROTLI_ANDROID_WHEEL"
       - name: Install backend test dependency
         run: python -m pip install "pytest>=8"
@@ -517,7 +517,7 @@ jobs:
           python -m tools.android_build.collect_android_wheelhouse \
             --built-wheel "$PYYAML_ANDROID_WHEEL" \
             --built-wheel "$BCRYPT_ANDROID_WHEEL" \
-            --built-wheel "$BROTLI_ANDROID_WHEEL" \\
+            --built-wheel "$BROTLI_ANDROID_WHEEL" \
             --built-wheel "$CFFI_ANDROID_WHEEL" \
             --upstream-wheel "$MARKUPSAFE_ANDROID_WHEEL" \
             --upstream-wheel "$CERTIFI_ANDROID_WHEEL" \
