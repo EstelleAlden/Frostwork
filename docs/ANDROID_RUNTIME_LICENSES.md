@@ -36,7 +36,10 @@ The runtime component manifest separately identifies Expat 2.11.0 (MIT), libmpde
 - libmpdec is built from CPython's vendored source in these runtime releases; it is not the separate generic external package entry from `Misc/externals.spdx.json`.
 - Android platform zlib is recorded as a system dependency, not as a bundled runtime component. Its actual presence and linkage must be confirmed from the exact runtime archive.
 - The official CPython runtime reports NDK r27d (27.3.13750724) in its `sysconfig` compiler paths. The BeeWare dependency archives were built with NDK r27b or r27c as shown above. Frostwork's own native-wheel build lane uses NDK r30 (30.0.16248370); this is a separate wheel-build toolchain, not the official CPython runtime compiler.
-- None of these NDK packages is copied wholesale into the runtime payload. Compiler-runtime objects that may have been statically linked, and all runtime ELF `DT_NEEDED` entries, still require binary-level review.
+- None of these NDK packages is copied wholesale into the runtime payload. Compiler-runtime objects that may have been statically linked still require separate symbol/source provenance review.
+- Each Android baseline CI job now emits a `runtime-elf-audit.json` report for the exact locked runtime archive. It inventories every ELF member's architecture, SONAME, `DT_NEEDED`, RPATH, and RUNPATH, then classifies dynamic dependencies as bundled, present in the Android API 24 system-library catalog, or unresolved.
+- The report uses the NDK r30 API 24 sysroot only as a system-library SONAME catalog. It does not claim that the official CPython runtime was built with NDK r30. Unresolved dependencies remain marked `review_required`; they are not silently accepted as Android system libraries.
+- The report is included in the final Package artifact under `dist/android-runtime-audit/`. This dynamic-dependency audit does not identify statically linked compiler-rt or other static code.
 - This license bundle does not replace physical ARM64 device verification or the separate DroidPy package-flow acceptance gate.
 
 No formal Frostwork release should be treated as cleared solely because these license bundles or CI checks pass.

@@ -177,6 +177,44 @@ jobs:
             ln -s "$sdkmanager_dir" "$ANDROID_HOME/cmdline-tools/latest"
           fi
           test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+      - name: Audit official CPython runtime ELF dependency closure
+        env:
+          RUNTIME_LOCK: ${{ matrix.lock }}
+        run: |
+          set -euo pipefail
+          ndk="$ANDROID_HOME/ndk/30.0.16248370"
+          readelf="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          sysroot="$ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/24"
+          test -x "$readelf"
+          test -d "$sysroot"
+          python -m tools.android_build.audit_runtime_archive \
+            --archive "${{ matrix.archive }}" \
+            --lock "$RUNTIME_LOCK" \
+            --readelf "$readelf" \
+            --sysroot-library-dir "$sysroot" \
+            --sysroot-ndk-revision 30.0.16248370 \
+            --output "$RUNNER_TEMP/runtime-elf-audit.json"
+          test -s "$RUNNER_TEMP/runtime-elf-audit.json"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from tools.android_build.verify_runtime import load_lock
+
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "runtime-elf-audit.json"
+          assert report_path.is_file() and report_path.stat().st_size > 0
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          lock = load_lock(os.environ["RUNTIME_LOCK"])
+          assert report["status"] == "completed"
+          assert report["runtime"]["version"] == lock["cpython"]["version"]
+          assert report["runtime"]["archive_sha256"] == lock["cpython"]["sha256"]
+          assert report["summary"]["elf_count"] > 0
+          print("Runtime ELF audit: {} ELF files; {} unresolved SONAMEs: {}".format(
+              report["summary"]["elf_count"],
+              len(report["summary"]["unresolved_dependencies"]),
+              report["summary"]["unresolved_dependencies"],
+          ))
+          PY
       - name: Download and build pinned bzip2 Android ARM64 dependency
         run: |
           set -euo pipefail
@@ -438,7 +476,7 @@ jobs:
       - name: Install backend test dependency
         run: python -m pip install "pytest>=8"
       - name: Run backend manifest, runtime-probe, ELF-audit, and license-bundle tests
-        run: python -m pytest -q tests/test_android_cffi_builder.py tests/test_android_build_manifest.py tests/test_android_runtime_probe.py tests/test_android_runtime_probe_runner.py tests/test_android_native_probe_builder.py tests/test_android_native_probe_wheel.py tests/test_android_native_elf_audit.py tests/test_android_pep517_probe_builder.py tests/test_android_pyyaml_builder.py tests/test_android_pyo3_maturin_builder.py tests/test_android_bcrypt_builder.py tests/test_android_bzip2_builder.py tests/test_android_xz_builder.py tests/test_android_libffi_builder.py tests/test_android_source_artifacts.py tests/test_android_wheelhouse_manifest.py tests/test_android_license_bundle.py tests/test_android_runtime_license_bundle.py
+        run: python -m pytest -q tests/test_android_cffi_builder.py tests/test_android_build_manifest.py tests/test_android_runtime_probe.py tests/test_android_runtime_probe_runner.py tests/test_android_native_probe_builder.py tests/test_android_native_probe_wheel.py tests/test_android_native_elf_audit.py tests/test_android_pep517_probe_builder.py tests/test_android_pyyaml_builder.py tests/test_android_pyo3_maturin_builder.py tests/test_android_bcrypt_builder.py tests/test_android_bzip2_builder.py tests/test_android_xz_builder.py tests/test_android_libffi_builder.py tests/test_android_source_artifacts.py tests/test_android_wheelhouse_manifest.py tests/test_android_license_bundle.py tests/test_android_runtime_license_bundle.py tests/test_android_runtime_archive_audit.py
       - name: Assemble audited Android wheelhouse with ABI provenance
         run: |
           set -euo pipefail
@@ -492,6 +530,13 @@ jobs:
           path: ${{ runner.temp }}/android-wheelhouse/
           if-no-files-found: error
           retention-days: 30
+      - name: Upload official CPython runtime ELF audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Frostwork-Android-Runtime-ELF-Audit-cp${{ matrix.python-minor }}
+          path: ${{ runner.temp }}/runtime-elf-audit.json
+          if-no-files-found: error
+          retention-days: 30
 
   package:
     needs: [test, w3lib-compat, scrapy-compat, extended-crawler, droidpy-seed-compat, android-native-baseline]
@@ -515,6 +560,11 @@ jobs:
           pattern: Frostwork-Android-Wheels-*
           path: dist/android-native
           merge-multiple: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Frostwork-Android-Runtime-ELF-Audit-*
+          path: dist/android-runtime-audit
+          merge-multiple: false
       - name: Collect official CPython Android runtime license bundles
         run: |
           set -euo pipefail
@@ -530,6 +580,7 @@ jobs:
           import hashlib
           import json
           from pathlib import Path
+          from tools.android_build.verify_runtime import load_lock
 
           root = Path("dist/android-native/runtime-licenses")
           expected = {
@@ -549,6 +600,25 @@ jobs:
                   path = bundle / record["path"]
                   assert path.is_file() and path.stat().st_size == record["size_bytes"]
                   assert hashlib.sha256(path.read_bytes()).hexdigest() == record["sha256"]
+
+          audit_root = Path("dist/android-runtime-audit")
+          audit_expected = {
+              "Frostwork-Android-Runtime-ELF-Audit-cp3.14": (
+                  "3.14.11", "toolchains/android-arm64-cpython-3.14.json"
+              ),
+              "Frostwork-Android-Runtime-ELF-Audit-cp3.15": (
+                  "3.15.3", "toolchains/android-arm64-cpython-3.15.json"
+              ),
+          }
+          for folder, (version, lock_path) in audit_expected.items():
+              report_path = audit_root / folder / "runtime-elf-audit.json"
+              assert report_path.is_file() and report_path.stat().st_size > 0
+              report = json.loads(report_path.read_text(encoding="utf-8"))
+              lock = load_lock(lock_path)
+              assert report["status"] == "completed"
+              assert report["runtime"]["version"] == version
+              assert report["runtime"]["archive_sha256"] == lock["cpython"]["sha256"]
+              assert report["summary"]["elf_count"] > 0
           PY
       - name: Build verified Android wheel index
         run: |
@@ -564,4 +634,5 @@ jobs:
             dist/*.tar.gz
             dist/android-alias/*.whl
             dist/android-native/**
+            dist/android-runtime-audit/**
           if-no-files-found: error
