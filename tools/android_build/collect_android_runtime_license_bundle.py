@@ -290,6 +290,20 @@ COMMON_LICENSE_FILES: tuple[dict[str, Any], ...] = (
             "git_blob_sha1": "e859590f886cd78344206af1a8ccb3080d4385e0",
         },
     },
+    {
+        "id": "ibm-decimal-icu-license",
+        "source_file": "ICU-LICENSE",
+        "bundle_path": "licenses/cpython/test/ICU-LICENSE",
+        "role": "license",
+        "component": "IBM General Decimal Arithmetic test cases",
+        "source": {
+            "repository": "speleotrove.com/decimal",
+            "ref": "ICU License - ICU 1.8.1 and later",
+            "path": "ICU-license.html",
+            "url": "https://speleotrove.com/decimal/ICU-license.html",
+            "sha256": "d9a244a1c140366a2a7a223005949635eac799fe6ddc32e36c0313164a6076fa",
+        },
+    },
 )
 
 ANDROID_SOURCE_DEPENDENCIES: tuple[dict[str, Any], ...] = (
@@ -696,17 +710,27 @@ def collect_android_runtime_license_bundle(
             if not source_file.is_file() or source_file.stat().st_size <= 0:
                 raise RuntimeLicenseBundleError("license source file is missing or empty: {}".format(source_file))
             content = source_file.read_bytes()
-            actual_blob_sha1 = _git_blob_sha1(content)
-            expected_blob_sha1 = (
-                spec.get("license_text_git_blob_sha1")
-                or spec["source"].get("git_blob_sha1")
-            )
-            if actual_blob_sha1 != expected_blob_sha1:
-                raise RuntimeLicenseBundleError(
-                    "upstream Git blob SHA-1 mismatch for {}: expected {}, got {}".format(
-                        spec["source_file"], expected_blob_sha1, actual_blob_sha1
+            expected_sha256 = spec["source"].get("sha256")
+            if expected_sha256 is not None:
+                actual_sha256 = _sha256(content)
+                if actual_sha256 != expected_sha256:
+                    raise RuntimeLicenseBundleError(
+                        "upstream source SHA-256 mismatch for {}: expected {}, got {}".format(
+                            spec["source_file"], expected_sha256, actual_sha256
+                        )
                     )
+            else:
+                actual_blob_sha1 = _git_blob_sha1(content)
+                expected_blob_sha1 = (
+                    spec.get("license_text_git_blob_sha1")
+                    or spec["source"].get("git_blob_sha1")
                 )
+                if actual_blob_sha1 != expected_blob_sha1:
+                    raise RuntimeLicenseBundleError(
+                        "upstream Git blob SHA-1 mismatch for {}: expected {}, got {}".format(
+                            spec["source_file"], expected_blob_sha1, actual_blob_sha1
+                        )
+                    )
             relative = _safe_relative_path(spec["bundle_path"])
             destination = temp_dir.joinpath(*relative.parts)
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -907,9 +931,15 @@ def collect_android_runtime_license_bundle(
                         "name": "IBM General Decimal Arithmetic test cases",
                         "path": "Lib/test/decimaltestdata",
                         "copyright": "Copyright (c) IBM Corporation, 1981, 2008. All rights reserved.",
-                        "license_expression": "NOASSERTION",
+                        "license_expression": "ICU",
                         "notice_source": "per-file .decTest headers",
-                        "redistribution_status": "unconfirmed; copyright notice found but no redistribution grant established",
+                        "license_file_id": "ibm-decimal-icu-license",
+                        "license_source": {
+                            "url": "https://speleotrove.com/decimal/ICU-license.html",
+                            "evidence_url": "https://speleotrove.com/decimal/",
+                            "evidence": "The official General Decimal Arithmetic site states that the language-independent testcases are covered by the ICU license.",
+                        },
+                        "redistribution_status": "Official General Decimal Arithmetic site explicitly covers language-independent testcases under ICU License; full license text bundled and SHA-256 pinned",
                     },
                     {
                         "name": "Tomli TOML test suite and fixtures",

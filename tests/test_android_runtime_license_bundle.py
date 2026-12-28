@@ -51,7 +51,11 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     assert assets["W3C C14N 2.0 test suite"]["license_expression"] == "LicenseRef-W3C-2008-Test-Suite"
     assert assets["Twisted epoll test"]["license_expression"] == "MIT"
     assert assets["Sam Rushing asyncore/asynchat test helpers"]["license_expression"] == "LicenseRef-Sam-Rushing-Permission"
-    assert assets["IBM General Decimal Arithmetic test cases"]["redistribution_status"].startswith("unconfirmed")
+    ibm_decimal = assets["IBM General Decimal Arithmetic test cases"]
+    assert ibm_decimal["license_expression"] == "ICU"
+    assert ibm_decimal["license_file_id"] == "ibm-decimal-icu-license"
+    assert ibm_decimal["license_source"]["url"] == "https://speleotrove.com/decimal/ICU-license.html"
+    assert ibm_decimal["redistribution_status"].startswith("Official General Decimal Arithmetic site explicitly covers")
     tomli_asset = assets["Tomli TOML test suite and fixtures"]
     assert tomli_asset["redistribution_status"] == "MIT license text bundled and source-pinned"
     assert tomli_asset["license_expression"] == "MIT"
@@ -79,7 +83,7 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     else:
         assert not {"Profiling module", "Pixi packages"} & section_names
     assert "does not establish complete runtime provenance" in inventory["coverage_note"]
-    assert len(manifest["license_files"]) == 20
+    assert len(manifest["license_files"]) == 21
     assert manifest["license_bundle"]["file_count"] == len(manifest["license_files"])
     assert manifest["license_bundle"]["total_size_bytes"] > 0
     assert manifest["official_runtime_build_toolchain"]["ndk_release"] == "r27d"
@@ -192,6 +196,20 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     assert "N: Howard Hinnant" in notices
     assert "Tomli test suite and fixtures [license]" in notices
     assert "Copyright (c) 2021 Taneli Hukkinen" in notices
+    assert "IBM General Decimal Arithmetic test cases [license]" in notices
+    assert "Copyright (c) 1995-2005 International Business Machines Corporation and others" in notices
+
+    ibm_decimal_license = next(
+        item for item in manifest["license_files"] if item["id"] == "ibm-decimal-icu-license"
+    )
+    assert ibm_decimal_license["role"] == "license"
+    assert ibm_decimal_license["component"] == "IBM General Decimal Arithmetic test cases"
+    assert ibm_decimal_license["path"] == "licenses/cpython/test/ICU-LICENSE"
+    assert ibm_decimal_license["size_bytes"] == 1781
+    assert ibm_decimal_license["sha256"] == "d9a244a1c140366a2a7a223005949635eac799fe6ddc32e36c0313164a6076fa"
+    assert ibm_decimal_license["license_text_git_blob_sha1"] is None
+    assert ibm_decimal_license["source"]["url"] == "https://speleotrove.com/decimal/ICU-license.html"
+    assert ibm_decimal_license["source"]["sha256"] == ibm_decimal_license["sha256"]
 
     tomli_license = next(item for item in manifest["license_files"] if item["id"] == "tomli-license")
     assert tomli_license["role"] == "license"
@@ -241,3 +259,23 @@ def test_rejects_runtime_lock_with_unreviewed_archive_identity(tmp_path):
             output_dir=tmp_path / "must-not-exist",
             source_commit="c" * 40,
         )
+
+
+
+def test_rejects_modified_official_icu_license_text_without_leaving_partial_output(tmp_path):
+    source_root = ROOT / "tools/android_build/licenses/cpython_runtime"
+    copied_source = tmp_path / "tampered-icu-sources"
+    shutil.copytree(source_root, copied_source)
+    target = copied_source / "ICU-LICENSE"
+    target.write_text(target.read_text(encoding="utf-8") + "\nmodified\n", encoding="utf-8")
+    output = tmp_path / "must-not-exist-icu"
+
+    with pytest.raises(RuntimeLicenseBundleError, match="upstream source SHA-256 mismatch"):
+        collect_android_runtime_license_bundle(
+            lock_path=ROOT / LOCKS[0][0],
+            output_dir=output,
+            source_commit="d" * 40,
+            license_source_root=copied_source,
+        )
+
+    assert not output.exists()
