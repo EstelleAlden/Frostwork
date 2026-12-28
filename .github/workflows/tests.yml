@@ -545,14 +545,18 @@ jobs:
           if not output.is_file() or output.stat().st_size <= 0:
               raise SystemExit(f"patched CPython archive missing or empty: {output}")
           with tarfile.open(output, "r:gz") as archive:
-              members = {Path(member.name).name: member for member in archive.getmembers()}
+              # Match the exact CPython prefix path; basename-only lookup can
+              # select an unrelated SQLite library elsewhere in the archive.
+              prefix_member_root = prefix.relative_to(root).as_posix()
+              members = {member.name: member for member in archive.getmembers()}
               for name, digest in expected.items():
-                  member = members.get(name)
+                  member_path = f"{prefix_member_root}/lib/{name}"
+                  member = members.get(member_path)
                   if member is None or not member.isfile():
-                      raise SystemExit(f"patched archive does not contain regular file {name}")
+                      raise SystemExit(f"patched archive does not contain regular file {member_path}")
                   stream = archive.extractfile(member)
                   if stream is None or hashlib.sha256(stream.read()).hexdigest() != digest:
-                      raise SystemExit(f"patched archive SQLite hash mismatch: {name}")
+                      raise SystemExit(f"patched archive SQLite hash mismatch: {member_path}")
           print(f"FROSTWORK_PATCHED_CPYTHON_ARCHIVE={output} bytes={output.stat().st_size}")
           PY
       - name: Install and exercise eight Android wheels plus dependencies in one testbed session
