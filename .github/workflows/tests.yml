@@ -307,6 +307,26 @@ jobs:
             --ndk "$ANDROID_HOME/ndk/30.0.16248370" \
             --prefix "$RUNNER_TEMP/android-native-prefix" \
             --api 24
+      - name: Build CPython SQLite 3.53.4 ARM64 shared dependency without RPATH
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          from tools.android_build.source_artifacts import download_verified_source
+          download_verified_source(
+              "https://www.sqlite.org/2026/sqlite-autoconf-3530400.tar.gz",
+              "0e9483900e92cd5de8fd48d16bf9200145a61f7fd5be542a5ac81d8a9516eb9c",
+              Path("/tmp/sqlite-autoconf-3530400.tar.gz"),
+          )
+          PY
+          python -m tools.android_build.build_runtime_sqlite_android \
+            --source-archive /tmp/sqlite-autoconf-3530400.tar.gz \
+            --ndk "$ANDROID_HOME/ndk/30.0.16248370" \
+            --prefix "$RUNNER_TEMP/runtime-sqlite" \
+            --api 24
+          test -s "$RUNNER_TEMP/runtime-sqlite/lib/libsqlite3.so"
+          test -s "$RUNNER_TEMP/runtime-sqlite/lib/libsqlite3_python.so"
+          test -s "$RUNNER_TEMP/runtime-sqlite/runtime-sqlite-build-manifest.json"
       - name: Build isolated third-party Android wheel through PEP 517
         run: |
           set -euo pipefail
@@ -661,6 +681,13 @@ jobs:
         with:
           name: Frostwork-Android-Runtime-ELF-Audit-cp${{ matrix.python-minor }}
           path: ${{ runner.temp }}/runtime-elf-audit.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload rebuilt CPython SQLite dependency and audit manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: Frostwork-Android-SQLite-Runtime-cp${{ matrix.python-minor }}
+          path: ${{ runner.temp }}/runtime-sqlite/
           if-no-files-found: error
           retention-days: 30
 

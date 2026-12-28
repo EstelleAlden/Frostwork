@@ -24,6 +24,7 @@ ALLOWED_SOURCE_HOSTS = {
     "files.pythonhosted.org",
     "release-assets.githubusercontent.com",
     "objects.githubusercontent.com",
+    "www.sqlite.org",
 }
 
 
