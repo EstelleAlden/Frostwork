@@ -52,7 +52,13 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     assert assets["Twisted epoll test"]["license_expression"] == "MIT"
     assert assets["Sam Rushing asyncore/asynchat test helpers"]["license_expression"] == "LicenseRef-Sam-Rushing-Permission"
     assert assets["IBM General Decimal Arithmetic test cases"]["redistribution_status"].startswith("unconfirmed")
-    assert assets["Tomli TOML test suite and fixtures"]["redistribution_status"].startswith("pending")
+    tomli_asset = assets["Tomli TOML test suite and fixtures"]
+    assert tomli_asset["redistribution_status"] == "MIT license text bundled and source-pinned"
+    assert tomli_asset["license_expression"] == "MIT"
+    assert tomli_asset["license_file_id"] == "tomli-license"
+    assert tomli_asset["license_source"]["repository"] == "hukkin/tomli"
+    assert tomli_asset["license_source"]["ref"] == "79ecd4354969e15536dff05c97ec39c03ef09193"
+    assert tomli_asset["license_source"]["git_blob_sha1"] == "e859590f886cd78344206af1a8ccb3080d4385e0"
     inventory = manifest["cpython_doc_license_inventory"]
     assert inventory["section_count"] == (23 if version == "3.14.11" else 25)
     assert len(inventory["sections"]) == inventory["section_count"]
@@ -73,7 +79,7 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     else:
         assert not {"Profiling module", "Pixi packages"} & section_names
     assert "does not establish complete runtime provenance" in inventory["coverage_note"]
-    assert len(manifest["license_files"]) == 19
+    assert len(manifest["license_files"]) == 20
     assert manifest["license_bundle"]["file_count"] == len(manifest["license_files"])
     assert manifest["license_bundle"]["total_size_bytes"] > 0
     assert manifest["official_runtime_build_toolchain"]["ndk_release"] == "r27d"
@@ -184,6 +190,20 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     assert "University of Illinois/NCSA\nOpen Source License" in notices
     assert "LLVM/CompilerRT\nproject." in notices
     assert "N: Howard Hinnant" in notices
+    assert "Tomli test suite and fixtures [license]" in notices
+    assert "Copyright (c) 2021 Taneli Hukkinen" in notices
+
+    tomli_license = next(item for item in manifest["license_files"] if item["id"] == "tomli-license")
+    assert tomli_license["role"] == "license"
+    assert tomli_license["component"] == "Tomli test suite and fixtures"
+    assert tomli_license["path"] == "licenses/cpython/test/Tomli-LICENSE"
+    assert tomli_license["size_bytes"] == 1072
+    assert tomli_license["sha256"] == "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe"
+    assert tomli_license["license_text_git_blob_sha1"] is None
+    assert tomli_license["source"]["repository"] == "hukkin/tomli"
+    assert tomli_license["source"]["ref"] == "79ecd4354969e15536dff05c97ec39c03ef09193"
+    assert tomli_license["source"]["path"] == "LICENSE"
+    assert tomli_license["source"]["git_blob_sha1"] == "e859590f886cd78344206af1a8ccb3080d4385e0"
 
     hacl_license = next(item for item in manifest["license_files"] if item["id"] == "hacl-mit-license")
     assert hacl_license["source"]["repository"] == "hacl-star/hacl-star"
