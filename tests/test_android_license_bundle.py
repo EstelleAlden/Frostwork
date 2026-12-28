@@ -276,6 +276,11 @@ def test_collect_android_license_bundle_end_to_end_and_replaces_manifest_atomica
     assert updated["dependency_closure"]["complete"] is True
     assert updated["dependency_closure"]["unbundled_dependencies"] == []
     assert len(license_manifest["packages"]) == 8
+    brotli_source = next(item for item in license_manifest["source_artifacts"] if item["name"] == "brotli")
+    assert brotli_source == {
+        "name": "brotli", "version": "1.2.1",
+        "url": bundle.BROTLI_SOURCE_URL, "sha256": bundle.BROTLI_SHA256,
+    }
     assert [item["name"] for item in license_manifest["unbundled_dependencies"]] == []
     pycparser = next(item for item in license_manifest["packages"] if item["normalized_name"] == "pycparser")
     assert pycparser["version"] == "3.12"

@@ -494,7 +494,7 @@ jobs:
           wheel="$(find "$RUNNER_TEMP/bcrypt-wheelhouse" -maxdepth 1 -name '*.whl' -print -quit)"
           test -n "$wheel"
           echo "BCRYPT_ANDROID_WHEEL=$wheel" >> "$GITHUB_ENV"
-      - name: Install and exercise seven Android wheels plus dependencies in one testbed session
+      - name: Install and exercise eight Android wheels plus dependencies in one testbed session
         run: |
           python -m tools.android_build.run_runtime_probe \
             --archive "${{ matrix.archive }}" --probe tools/android_build/probe_runtime.py \

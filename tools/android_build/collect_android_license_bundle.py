@@ -37,6 +37,8 @@ BCRYPT_SOURCE_URL = "https://files.pythonhosted.org/packages/source/b/bcrypt/bcr
 BCRYPT_SHA256 = "2af663381d5f8846b05b05b375ec6f86f6d483990f4b902e95cf287ed86a8e77"
 PYCPARSER_SOURCE_URL = "https://files.pythonhosted.org/packages/source/p/pycparser/pycparser-3.12.tar.gz"
 PYCPARSER_SHA256 = "f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6"
+BROTLI_SOURCE_URL = "https://files.pythonhosted.org/packages/cf/81/1546c983678a9b4e77cb4718eaedd1b2caf24a6cdbf1eb8775938d22aff7/brotli-1.2.1.tar.gz"
+BROTLI_SHA256 = "02b2f7b5a83485efe448a44ddf7983def05c3bb1dcf917d4f7154070260e13de"
 CURL_IMPERSONATE_ASSET_URL = (
     "https://github.com/lexiforest/curl-impersonate/releases/download/v2.4.2/"
     "libcurl-impersonate-v2.4.2.aarch64-linux-android.tar.gz"
@@ -1097,6 +1099,7 @@ def collect_android_license_bundle(
         {"name": "LibYAML", "version": "0.2.6", "url": LIBYAML_SOURCE_URL, "sha256": LIBYAML_SHA256},
         {"name": "bcrypt", "version": "5.1.0", "url": BCRYPT_SOURCE_URL, "sha256": BCRYPT_SHA256},
         {"name": "pycparser", "version": "3.12", "url": PYCPARSER_SOURCE_URL, "sha256": PYCPARSER_SHA256},
+        {"name": "brotli", "version": "1.2.1", "url": BROTLI_SOURCE_URL, "sha256": BROTLI_SHA256},
     ]
     temp_root = Path(tempfile.mkdtemp(prefix="frostwork-license-bundle-", dir=str(wheelhouse_dir.parent)))
     staged = []
