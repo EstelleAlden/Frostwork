@@ -132,6 +132,12 @@ def build_runtime_sqlite_android(*, source_archive: str | Path, ndk: str | Path,
         " -DSQLITE_ENABLE_FTS3_PARENTHESIS -DSQLITE_ENABLE_PERCENTILE"
         " -DSQLITE_ENABLE_RTREE -DSQLITE_OMIT_AUTOINIT -DSQLITE_TCL=0"
     )
+    # SQLite 3.53.4's --soname treats values without "libsqlite3." as
+    # suffixes. Use its "none" mode, then pass the exact ELF SONAME to LLD.
+    env["LDFLAGS"] = (
+        env.get("LDFLAGS", "").strip()
+        + f" -Wl,-soname,{EXPECTED_SONAME}"
+    ).strip()
     with tempfile.TemporaryDirectory(prefix="frostwork-runtime-sqlite-") as temporary:
         root = Path(temporary)
         extracted = root / "source"
@@ -142,7 +148,7 @@ def build_runtime_sqlite_android(*, source_archive: str | Path, ndk: str | Path,
         install_prefix = root / "install"
         configure = ["sh", "./configure", f"--host={toolchain.target}", f"--prefix={install_prefix}",
                      "--disable-static", "--enable-shared", "--disable-rpath",
-                     f"--soname={EXPECTED_SONAME}"]
+                     "--soname=none"]
         _run(runner, configure, source, env)
         _run(runner, ["make", "-j", str(max(1, os.cpu_count() or 1))], source, env)
         _run(runner, ["make", "install"], source, env)

@@ -56,8 +56,11 @@ def test_builds_cpython_soname_and_rejects_no_rpath(tmp_path, monkeypatch):
     ndk = _ndk(tmp_path)
     commands = []
     script_permissions = []
+    linker_environments = []
     def runner(command, **kwargs):
         commands.append(command)
+        if command[:1] == ["make"]:
+            linker_environments.append(kwargs["env"].get("LDFLAGS", ""))
         if command[:2] == ["sh", "./configure"]:
             helper = kwargs["cwd"] / "autosetup/autosetup-find-tclsh"
             script_permissions.append(os.access(helper, os.X_OK))
@@ -75,7 +78,8 @@ def test_builds_cpython_soname_and_rejects_no_rpath(tmp_path, monkeypatch):
                                           prefix=tmp_path / "prefix", runner=runner)
     configure = next(command for command in commands if command[:2] == ["sh", "./configure"])
     assert "--disable-rpath" in configure
-    assert "--soname=libsqlite3_python.so" in configure
+    assert "--soname=none" in configure
+    assert "-Wl,-soname,libsqlite3_python.so" in linker_environments[0]
     assert script_permissions == [True]
     assert len(result["libraries"]) == 2
     assert result["libraries"][0]["sha256"] == result["libraries"][1]["sha256"]
