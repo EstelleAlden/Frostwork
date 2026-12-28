@@ -851,20 +851,67 @@ def collect_android_runtime_license_bundle(
                         "--disable-test-modules."
                     ),
                 },
-                "archive_probe_status": "pending-runtime-testbed-presence-proof",
+                "archive_probe_status": "verified-by-required-android-testbed-probe",
+                "archive_probe_evidence": {
+                    "required_marker": "FROSTWORK_ANDROID_TEST_SUITE=",
+                    "runner_enforces_marker": True,
+                    "checks": [
+                        "test package import spec resolves inside the installed Android CPython runtime",
+                        "test/support/__init__.py exists and is non-empty",
+                        "W3C C14N 2.0 README exists and matches the pinned 1866-byte notice",
+                    ],
+                    "ci_run_id": "52213981317",
+                },
                 "known_third_party_assets": [
                     {
                         "name": "W3C C14N 2.0 test suite",
                         "path": "Lib/test/xmltestdata/c14n-20",
                         "notice_file_id": "w3c-c14n2-testsuite-copyright",
                         "license_expression": "LicenseRef-W3C-2008-Test-Suite",
+                        "redistribution_status": "notice-preserved; three-clause BSD conditions recorded",
                         "license_notice_blob_sha1": policy["w3c_c14n_notice_blob_sha1"],
-                    }
+                    },
+                    {
+                        "name": "Twisted epoll test",
+                        "path": "Lib/test/test_epoll.py",
+                        "copyright": "Copyright (c) 2001-2006 Twisted Matrix Laboratories",
+                        "license_expression": "MIT",
+                        "notice_file_id": "cpython-doc-license",
+                        "notice_source": "Doc/license.rst: test_epoll",
+                        "redistribution_status": "notice-preserved-in-Doc-license.rst",
+                    },
+                    {
+                        "name": "Sam Rushing asyncore/asynchat test helpers",
+                        "paths": ["Lib/test/support/asyncore.py", "Lib/test/support/asynchat.py"],
+                        "copyright": "Copyright 1996 by Sam Rushing",
+                        "license_expression": "LicenseRef-Sam-Rushing-Permission",
+                        "notice_file_id": "cpython-doc-license",
+                        "notice_source": "Doc/license.rst: Asynchronous socket services",
+                        "redistribution_status": "notice-preserved; retain attribution and no-endorsement condition",
+                    },
+                    {
+                        "name": "IBM General Decimal Arithmetic test cases",
+                        "path": "Lib/test/decimaltestdata",
+                        "copyright": "Copyright (c) IBM Corporation, 1981, 2008. All rights reserved.",
+                        "license_expression": "NOASSERTION",
+                        "notice_source": "per-file .decTest headers",
+                        "redistribution_status": "unconfirmed; copyright notice found but no redistribution grant established",
+                    },
+                    {
+                        "name": "Tomli TOML test suite and fixtures",
+                        "path": "Lib/test/test_tomllib",
+                        "upstream_repository": "hukkin/tomli",
+                        "upstream_migration_commit": "python/cpython@591f6754b56cb7f6c31fce8c22528bdf0a99556c",
+                        "license_expression": "MIT",
+                        "license_evidence": "burntsushi.py carries SPDX-License-Identifier: MIT and SPDX-FileCopyrightText: 2021 Taneli Hukkinen",
+                        "redistribution_status": "pending; upstream MIT license text must be added to the runtime license bundle",
+                    },
                 ],
                 "coverage_note": (
-                    "The source-tree inventory establishes the test-suite footprint and "
-                    "install rule, not exhaustive third-party provenance for every fixture. "
-                    "The runtime testbed probe must confirm archive-level presence."
+                    "The source-tree inventory and required Android testbed probe establish "
+                    "test-suite presence, but do not clear every third-party asset. IBM Decimal "
+                    "test-case redistribution remains unconfirmed, and the Tomli MIT license "
+                    "text is not yet bundled. CPython Doc/license.rst is explicitly incomplete."
                 ),
             },
             "cpython_doc_license_inventory": {
@@ -950,6 +997,8 @@ def collect_android_runtime_license_bundle(
                 "Confirm Android platform-provided libraries are not copied into the runtime payload and record their platform license provenance.",
                 "Review CPython Doc/license.rst together with per-file source headers; CPython describes its incorporated-software list as incomplete.",
                 "Reconcile every version-specific Doc/license.rst incorporated-software heading against the exact Android runtime payload, source provenance, license expression, and required attribution; the manifest inventory is not a clearance decision.",
+                "Resolve redistribution permission for IBM General Decimal Arithmetic test vectors in Lib/test/decimaltestdata; current files carry an IBM all-rights-reserved notice without a confirmed redistribution grant.",
+                "Bundle the exact upstream MIT license text for the Tomli test suite and fixtures copied into Lib/test/test_tomllib.",
             ],
         }
         manifest_bytes = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
