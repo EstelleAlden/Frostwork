@@ -34,6 +34,18 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     manifest = json.loads(result.read_text(encoding="utf-8"))
     assert manifest["runtime"]["version"] == version
     assert manifest["source_commit"] == "a" * 40
+    test_inventory = manifest["cpython_test_suite_inventory"]
+    assert test_inventory["source"]["path"] == "Lib/test"
+    assert test_inventory["source"]["file_count"] == (1810 if version == "3.14.11" else 1989)
+    assert test_inventory["source"]["tree_sha"] == (
+        "28de0e370c679378fe11ef1de8aecc6df1329e99"
+        if version == "3.14.11"
+        else "3c3c05ec04b647b404a16fc93ec6ab8bd2e1e2d3"
+    )
+    assert test_inventory["install_evidence"]["configure_args_disable_test_modules"] is False
+    assert test_inventory["install_evidence"]["make_install_test_subdirectories"] is True
+    assert test_inventory["archive_probe_status"] == "pending-runtime-testbed-presence-proof"
+    assert test_inventory["known_third_party_assets"][0]["name"] == "W3C C14N 2.0 test suite"
     inventory = manifest["cpython_doc_license_inventory"]
     assert inventory["section_count"] == (23 if version == "3.14.11" else 25)
     assert len(inventory["sections"]) == inventory["section_count"]
@@ -54,7 +66,7 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     else:
         assert not {"Profiling module", "Pixi packages"} & section_names
     assert "does not establish complete runtime provenance" in inventory["coverage_note"]
-    assert len(manifest["license_files"]) == 18
+    assert len(manifest["license_files"]) == 19
     assert manifest["license_bundle"]["file_count"] == len(manifest["license_files"])
     assert manifest["license_bundle"]["total_size_bytes"] > 0
     assert manifest["official_runtime_build_toolchain"]["ndk_release"] == "r27d"
@@ -159,6 +171,9 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     assert "HACL* Contributors" in notices
     assert "LLVM compiler-rt runtime builtins" in notices
     assert "LLVM Exceptions" in notices
+    assert "W3C C14N 2.0 test suite [license-and-attribution]" in notices
+    assert "Copyright © 2013 W3C" in notices
+    assert "https://www.w3.org/Consortium/Legal/2008/04-testsuite-copyright.html" in notices
     assert "University of Illinois/NCSA\nOpen Source License" in notices
     assert "LLVM/CompilerRT\nproject." in notices
     assert "N: Howard Hinnant" in notices
