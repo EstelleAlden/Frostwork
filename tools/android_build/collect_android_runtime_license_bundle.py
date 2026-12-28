@@ -275,6 +275,20 @@ COMMON_LICENSE_FILES: tuple[dict[str, Any], ...] = (
             "verified_on_release_tags": ["bzip2-1.0.8-3", "libffi-3.4.4-3", "openssl-3.5.10-0", "sqlite-3.53.4-0", "xz-5.4.6-1", "zstd-1.6.0-0"],
             "git_blob_sha1": "d9c1d1332ec99b74898e035c9efe57f11e7b7167",
         },
+    },,
+    {
+        "id": "tomli-license",
+        "source_file": "Tomli-LICENSE",
+        "bundle_path": "licenses/cpython/test/Tomli-LICENSE",
+        "role": "license",
+        "component": "Tomli test suite and fixtures",
+        "source": {
+            "repository": "hukkin/tomli",
+            "ref": "79ecd4354969e15536dff05c97ec39c03ef09193",
+            "path": "LICENSE",
+            "url": "https://github.com/hukkin/tomli/blob/79ecd4354969e15536dff05c97ec39c03ef09193/LICENSE",
+            "git_blob_sha1": "e859590f886cd78344206af1a8ccb3080d4385e0",
+        },
     },
 )
 
@@ -904,14 +918,21 @@ def collect_android_runtime_license_bundle(
                         "upstream_migration_commit": "python/cpython@591f6754b56cb7f6c31fce8c22528bdf0a99556c",
                         "license_expression": "MIT",
                         "license_evidence": "burntsushi.py carries SPDX-License-Identifier: MIT and SPDX-FileCopyrightText: 2021 Taneli Hukkinen",
-                        "redistribution_status": "pending; upstream MIT license text must be added to the runtime license bundle",
+                        "license_file_id": "tomli-license",
+                        "license_source": {
+                            "repository": "hukkin/tomli",
+                            "ref": "79ecd4354969e15536dff05c97ec39c03ef09193",
+                            "path": "LICENSE",
+                            "git_blob_sha1": "e859590f886cd78344206af1a8ccb3080d4385e0",
+                        },
+                        "redistribution_status": "MIT license text bundled and source-pinned",
                     },
                 ],
                 "coverage_note": (
                     "The source-tree inventory and required Android testbed probe establish "
                     "test-suite presence, but do not clear every third-party asset. IBM Decimal "
-                    "test-case redistribution remains unconfirmed, and the Tomli MIT license "
-                    "text is not yet bundled. CPython Doc/license.rst is explicitly incomplete."
+                    "test-case redistribution remains unconfirmed. The Tomli MIT license text "
+                    "is bundled from its pinned upstream source. CPython Doc/license.rst is explicitly incomplete."
                 ),
             },
             "cpython_doc_license_inventory": {
@@ -998,7 +1019,7 @@ def collect_android_runtime_license_bundle(
                 "Review CPython Doc/license.rst together with per-file source headers; CPython describes its incorporated-software list as incomplete.",
                 "Reconcile every version-specific Doc/license.rst incorporated-software heading against the exact Android runtime payload, source provenance, license expression, and required attribution; the manifest inventory is not a clearance decision.",
                 "Resolve redistribution permission for IBM General Decimal Arithmetic test vectors in Lib/test/decimaltestdata; current files carry an IBM all-rights-reserved notice without a confirmed redistribution grant.",
-                "Bundle the exact upstream MIT license text for the Tomli test suite and fixtures copied into Lib/test/test_tomllib.",
+                "Verify the pinned Tomli MIT license remains paired with the copied Lib/test/test_tomllib assets when updating the CPython runtime source.",
             ],
         }
         manifest_bytes = (json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
