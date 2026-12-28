@@ -34,6 +34,11 @@ RUNTIME_POLICIES: dict[str, dict[str, Any]] = {
         "doc_license_source": "CPython-3.14.11-Doc-license.rst",
         "doc_license_blob_sha1": "56073c9118f672e29917f0eaea7073edf253d884",
         "doc_license_section_count": 23,
+        "test_suite_tree_sha": "28de0e370c679378fe11ef1de8aecc6df1329e99",
+        "test_suite_file_count": 1810,
+        "test_suite_makefile_blob_sha1": "8577c9fd96c828035c84d2c358be791866525030",
+        "test_suite_init_blob_sha1": "b93054b3ecf3a5af96f4772e7208e7a18b5dd4a4",
+        "w3c_c14n_notice_blob_sha1": "45e75b9bd98eb51ed6864d817bd00f5c0aff65fd",
         "blake2_notice_source": "CPython-3.14.11-BLAKE2-CC0-NOTICE.txt",
         "blake2_notice_blob_sha1": "957fa73f686180b287050f0f7e95b34ac4c81cbf",
         "blake2_notice_license_header_blob_sha1": "d5231ea8db2ba5b7b1f833e32bb292b8b85e2705",
@@ -49,6 +54,11 @@ RUNTIME_POLICIES: dict[str, dict[str, Any]] = {
         "doc_license_source": "CPython-3.15.3-Doc-license.rst",
         "doc_license_blob_sha1": "851911cbda8840effff81799f242c3f7127b54f0",
         "doc_license_section_count": 25,
+        "test_suite_tree_sha": "3c3c05ec04b647b404a16fc93ec6ab8bd2e1e2d3",
+        "test_suite_file_count": 1989,
+        "test_suite_makefile_blob_sha1": "d3883e38a90c0d8d263225a3791fd6f55c727639",
+        "test_suite_init_blob_sha1": "b93054b3ecf3a5af96f4772e7208e7a18b5dd4a4",
+        "w3c_c14n_notice_blob_sha1": "45e75b9bd98eb51ed6864d817bd00f5c0aff65fd",
         "blake2_notice_source": "CPython-3.15.3-BLAKE2-CC0-NOTICE.txt",
         "blake2_notice_blob_sha1": "5ea64cb28885db9ff90430be2a2eb1c6e1669379",
         "blake2_notice_license_header_blob_sha1": "02477e8637811ab0ee1cc1e6a98f160f852b6d28",
@@ -471,6 +481,22 @@ def _license_file_specs(policy: dict[str, Any]) -> list[dict[str, Any]]:
                 "git_blob_sha1": policy["doc_license_blob_sha1"],
             },
         },
+        {
+            "id": "w3c-c14n2-testsuite-copyright",
+            "source_file": "W3C-C14N2-TESTSUITE-COPYRIGHT.txt",
+            "bundle_path": "licenses/cpython/test/W3C-C14N2-TESTSUITE-COPYRIGHT.txt",
+            "role": "license-and-attribution",
+            "component": "W3C C14N 2.0 test suite",
+            "source": {
+                "repository": "python/cpython",
+                "ref": doc_ref,
+                "path": "Lib/test/xmltestdata/c14n-20/README",
+                "url": "https://github.com/python/cpython/blob/{}/Lib/test/xmltestdata/c14n-20/README".format(doc_ref),
+                "git_blob_sha1": policy["w3c_c14n_notice_blob_sha1"],
+                "upstream_license": "W3C 2008 Test Suite License",
+                "direct_source": "https://www.w3.org/TR/xml-c14n2-testcases/files/",
+            },
+        },
         *[dict(item) for item in COMMON_LICENSE_FILES],
         {
             "id": "llvm-compiler-rt-license",
@@ -803,6 +829,44 @@ def collect_android_runtime_license_bundle(
                 "purpose": "build Frostwork Android native wheels against the official CPython runtime ABI; not the official runtime's compiler toolchain",
             },
             "components": components,
+            "cpython_test_suite_inventory": {
+                "source": {
+                    "repository": "python/cpython",
+                    "ref": policy["cpython_ref"],
+                    "tree_sha": policy["test_suite_tree_sha"],
+                    "path": "Lib/test",
+                    "file_count": policy["test_suite_file_count"],
+                    "test_package_init_blob_sha1": policy["test_suite_init_blob_sha1"],
+                },
+                "install_evidence": {
+                    "makefile_path": "Makefile.pre.in",
+                    "makefile_blob_sha1": policy["test_suite_makefile_blob_sha1"],
+                    "configure_args_disable_test_modules": False,
+                    "test_modules_default": "yes",
+                    "make_install_test_subdirectories": True,
+                    "basis": (
+                        "The pinned Makefile.pre.in TESTSUBDIRS includes test and its data "
+                        "subdirectories; libinstall selects LIBSUBDIRS plus TESTSUBDIRS when "
+                        "TEST_MODULES=yes. The captured runtime CONFIG_ARGS omits "
+                        "--disable-test-modules."
+                    ),
+                },
+                "archive_probe_status": "pending-runtime-testbed-presence-proof",
+                "known_third_party_assets": [
+                    {
+                        "name": "W3C C14N 2.0 test suite",
+                        "path": "Lib/test/xmltestdata/c14n-20",
+                        "notice_file_id": "w3c-c14n2-testsuite-copyright",
+                        "license_expression": "LicenseRef-W3C-2008-Test-Suite",
+                        "license_notice_blob_sha1": policy["w3c_c14n_notice_blob_sha1"],
+                    }
+                ],
+                "coverage_note": (
+                    "The source-tree inventory establishes the test-suite footprint and "
+                    "install rule, not exhaustive third-party provenance for every fixture. "
+                    "The runtime testbed probe must confirm archive-level presence."
+                ),
+            },
             "cpython_doc_license_inventory": {
                 "source": {
                     "repository": "python/cpython",
