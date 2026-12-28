@@ -44,8 +44,15 @@ def test_collects_pinned_runtime_license_bundle(tmp_path, lock_path, version):
     )
     assert test_inventory["install_evidence"]["configure_args_disable_test_modules"] is False
     assert test_inventory["install_evidence"]["make_install_test_subdirectories"] is True
-    assert test_inventory["archive_probe_status"] == "pending-runtime-testbed-presence-proof"
-    assert test_inventory["known_third_party_assets"][0]["name"] == "W3C C14N 2.0 test suite"
+    assert test_inventory["archive_probe_status"] == "verified-by-required-android-testbed-probe"
+    assert test_inventory["archive_probe_evidence"]["required_marker"] == "FROSTWORK_ANDROID_TEST_SUITE="
+    assert test_inventory["archive_probe_evidence"]["runner_enforces_marker"] is True
+    assets = {item["name"]: item for item in test_inventory["known_third_party_assets"]}
+    assert assets["W3C C14N 2.0 test suite"]["license_expression"] == "LicenseRef-W3C-2008-Test-Suite"
+    assert assets["Twisted epoll test"]["license_expression"] == "MIT"
+    assert assets["Sam Rushing asyncore/asynchat test helpers"]["license_expression"] == "LicenseRef-Sam-Rushing-Permission"
+    assert assets["IBM General Decimal Arithmetic test cases"]["redistribution_status"].startswith("unconfirmed")
+    assert assets["Tomli TOML test suite and fixtures"]["redistribution_status"].startswith("pending")
     inventory = manifest["cpython_doc_license_inventory"]
     assert inventory["section_count"] == (23 if version == "3.14.11" else 25)
     assert len(inventory["sections"]) == inventory["section_count"]
