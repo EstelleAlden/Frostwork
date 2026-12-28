@@ -10,7 +10,7 @@ Frostwork is the HTML navigation, character-encoding, and extraction compatibili
 | `cssselect2` | CSS selector parsing and matching | Pure Python |
 | `elementpath` | XPath evaluation | Pure Python |
 | `charset-normalizer` | Legacy encoding detection fallback | Pure Python |
-| `w3lib 2.6.0` | Real consumer integration target | CI-tested on CPython 3.11–3.14 using the local-only `frostwork` distribution alias |
+| `w3lib 2.6.0` | Real consumer integration target | CI-tested on CPython 3.11–3.15 using the local-only `frostwork` distribution alias |
 
 These dependencies do not require Rust, Cargo, Maturin, lxml, C extensions, or Android-specific compiled wheels.
 
