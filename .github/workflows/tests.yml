@@ -527,11 +527,12 @@ jobs:
           set -euo pipefail
           python - <<'PY'
           import hashlib
+          import os
           import tarfile
           from pathlib import Path
-          root = Path("${{ runner.temp }}") / "cpython-release"
-          prefix = Path("${{ env.CPYTHON_PREFIX }}")
-          output = Path("${{ runner.temp }}") / "cpython-runtime-sqlite-patched.tar.gz"
+          root = Path(os.environ["RUNNER_TEMP"]) / "cpython-release"
+          prefix = Path(os.environ["CPYTHON_PREFIX"])
+          output = Path(os.environ["RUNNER_TEMP"]) / "cpython-runtime-sqlite-patched.tar.gz"
           expected = {}
           for name in ("libsqlite3.so", "libsqlite3_python.so"):
               path = prefix / "lib" / name
