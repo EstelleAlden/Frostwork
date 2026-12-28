@@ -310,6 +310,13 @@ jobs:
       - name: Build CPython SQLite 3.53.4 ARM64 shared dependency without RPATH
         run: |
           set -euo pipefail
+          # Unpack the exact matrix runtime first; SQLite must overlay this prefix.
+          mkdir -p "$RUNNER_TEMP/cpython-release"
+          tar -xzf "${{ matrix.archive }}" -C "$RUNNER_TEMP/cpython-release"
+          prefix="$(find "$RUNNER_TEMP/cpython-release" -type d -name prefix -print -quit)"
+          test -n "$prefix"
+          test -d "$prefix/lib"
+          echo "CPYTHON_PREFIX=$prefix" >> "$GITHUB_ENV"
           python - <<'PY'
           from pathlib import Path
           from tools.android_build.source_artifacts import download_verified_source
@@ -322,18 +329,19 @@ jobs:
           python -m tools.android_build.build_runtime_sqlite_android \
             --source-archive /tmp/sqlite-autoconf-3530400.tar.gz \
             --ndk "$ANDROID_HOME/ndk/30.0.16248370" \
-            --prefix "$RUNNER_TEMP/runtime-sqlite" \
+            --prefix "$prefix" \
             --api 24
-          test -s "$RUNNER_TEMP/runtime-sqlite/lib/libsqlite3.so"
-          test -s "$RUNNER_TEMP/runtime-sqlite/lib/libsqlite3_python.so"
-          test -s "$RUNNER_TEMP/runtime-sqlite/runtime-sqlite-build-manifest.json"
+          test -s "$prefix/lib/libsqlite3.so"
+          test -s "$prefix/lib/libsqlite3_python.so"
+          test -s "$prefix/runtime-sqlite-build-manifest.json"
+          test -s "$RUNNER_TEMP/cpython-release/runtime-sqlite-original-backup/libsqlite3.so"
+          test -s "$RUNNER_TEMP/cpython-release/runtime-sqlite-original-backup/libsqlite3_python.so"
       - name: Build isolated third-party Android wheel through PEP 517
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/cpython-release"
-          tar -xzf "${{ matrix.archive }}" -C "$RUNNER_TEMP/cpython-release"
-          prefix="$(find "$RUNNER_TEMP/cpython-release" -type d -name prefix -print -quit)"
+          prefix="$CPYTHON_PREFIX"
           test -n "$prefix"
+          test -d "$prefix/lib"
           python -m tools.android_build.build_pep517_probe \
             --prefix "$prefix" --ndk "$ANDROID_HOME/ndk/30.0.16248370" \
             --python-minor "${{ matrix.python-minor }}" --api 24 \

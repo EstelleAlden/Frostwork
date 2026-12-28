@@ -57,7 +57,9 @@ def _restore_verified_script_permissions(source: Path) -> list[str]:
     """Restore execute permission only for shebang scripts in the hash-pinned source."""
     restored: list[str] = []
     for path in source.rglob("*"):
-        if not path.is_file() or path.is_symlink():
+        if path.is_symlink():
+            continue
+        if not path.is_file():
             continue
         try:
             with path.open("rb") as stream:
@@ -72,7 +74,17 @@ def _restore_verified_script_permissions(source: Path) -> list[str]:
             if not os.access(path, os.X_OK):
                 raise RuntimeSqliteBuildError(f"failed to restore script execute permission: {path}")
             restored.append(str(path.relative_to(source)))
-    return sorted(restored)
+    # SQLite configure invokes this helper directly; the source tarball's
+    # safe extractor intentionally does not preserve executable mode bits.
+    helper = source / "autosetup" / "autosetup-find-tclsh"
+    if not helper.is_file() or helper.is_symlink():
+        raise RuntimeSqliteBuildError(f"required SQLite configure helper is missing or unsafe: {helper}")
+    helper.chmod(helper.stat().st_mode | stat.S_IXUSR)
+    if not os.access(helper, os.X_OK):
+        raise RuntimeSqliteBuildError(f"failed to restore SQLite configure helper permission: {helper}")
+    if str(helper.relative_to(source)) not in restored:
+        restored.append(str(helper.relative_to(source)))
+    return sorted(set(restored))
 
 
 def _audit(path: Path, readelf: Path, runner: Callable[..., Any]) -> dict[str, Any]:
@@ -140,6 +152,28 @@ def build_runtime_sqlite_android(*, source_archive: str | Path, ndk: str | Path,
         lib_dir = prefix / "lib"
         lib_dir.mkdir(parents=True, exist_ok=True)
         outputs = [lib_dir / "libsqlite3.so", lib_dir / EXPECTED_SONAME]
+        # Preserve the exact upstream runtime files before replacing them.
+        # Symlinks and non-regular files are rejected rather than silently flattened.
+        backup_dir = prefix.parent / "runtime-sqlite-original-backup"
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        original_files: list[dict[str, Any]] = []
+        for destination in outputs:
+            if destination.is_symlink():
+                raise RuntimeSqliteBuildError(f"refusing to replace SQLite symlink: {destination}")
+            if destination.exists():
+                if not destination.is_file() or destination.stat().st_size <= 0:
+                    raise RuntimeSqliteBuildError(f"original SQLite runtime file is not a non-empty regular file: {destination}")
+                backup = backup_dir / destination.name
+                shutil.copy2(destination, backup)
+                if not backup.is_file() or backup.stat().st_size <= 0 or _sha256(backup) != _sha256(destination):
+                    raise RuntimeSqliteBuildError(f"original SQLite backup failed verification: {backup}")
+                original_files.append({
+                    "path": str(destination), "backup": str(backup),
+                    "size_bytes": destination.stat().st_size, "sha256": _sha256(destination),
+                    "mode": stat.S_IMODE(destination.stat().st_mode), "file_type": "regular",
+                })
+            else:
+                original_files.append({"path": str(destination), "existed": False, "file_type": "missing"})
         for destination in outputs:
             temporary_output = destination.with_name(destination.name + ".tmp")
             try:
@@ -160,6 +194,12 @@ def build_runtime_sqlite_android(*, source_archive: str | Path, ndk: str | Path,
         "target": {"abi": "arm64-v8a", "architecture": "AArch64", "android_api": api},
         "configure_options": configure, "soname": EXPECTED_SONAME, "rpath_disabled": True,
         "libraries": libraries,
+        "overlay": {
+            "target_prefix": str(prefix),
+            "original_files": original_files,
+            "backup_directory": str(backup_dir),
+            "replacement_verified": True,
+        },
     }
     manifest_path = prefix / "runtime-sqlite-build-manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
