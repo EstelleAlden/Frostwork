@@ -72,3 +72,35 @@ def test_css_text_pseudo_element_returns_direct_text_nodes():
 
 def test_css_attribute_pseudo_element_can_read_descendant_attributes():
     assert extract(HTML, ["section ::attr(href)"]) == [["/one", "/two"]]
+
+
+def test_xpath_reverse_and_forward_sibling_axes_return_document_order():
+    html = """<html><body>
+    <section id="one"><span>1</span></section>
+    <section id="two"><span>2</span></section>
+    <section id="three"><span>3</span></section>
+    </body></html>"""
+
+    # XPath reverse-axis predicates select from the nearest preceding sibling,
+    # while the returned node sequence must still be in document order.
+    assert extract(html, [("//section[3]/preceding-sibling::section/@id", "xpath")]) == [
+        ["one", "two"]
+    ]
+    assert extract(html, [("//section[1]/following-sibling::section/@id", "xpath")]) == [
+        ["two", "three"]
+    ]
+
+
+def test_xpath_union_of_nested_nodes_is_returned_in_document_order():
+    html = """<html><body>
+    <div id="outer"><span id="first"></span><span id="second"></span></div>
+    <p id="last"></p>
+    </body></html>"""
+
+    assert extract(html, [("//p | //span", "xpath")]) == [
+        [
+            '<span id="first"></span>',
+            '<span id="second"></span>',
+            '<p id="last"></p>',
+        ]
+    ]
