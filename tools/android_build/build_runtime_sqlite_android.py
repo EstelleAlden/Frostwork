@@ -104,7 +104,7 @@ def build_runtime_sqlite_android(*, source_archive: str | Path, ndk: str | Path,
         safe_extract_source_tarball(archive, extracted)
         source = _find_source(extracted)
         install_prefix = root / "install"
-        configure = ["./configure", f"--host={toolchain.target}", f"--prefix={install_prefix}",
+        configure = ["sh", "./configure", f"--host={toolchain.target}", f"--prefix={install_prefix}",
                      "--disable-static", "--enable-shared", "--disable-rpath",
                      f"--soname={EXPECTED_SONAME}"]
         _run(runner, configure, source, env)
