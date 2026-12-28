@@ -67,7 +67,7 @@ def test_builds_cpython_soname_and_rejects_no_rpath(tmp_path, monkeypatch):
         return SimpleNamespace(returncode=0, stdout="", stderr="")
     result = build_runtime_sqlite_android(source_archive=archive, ndk=ndk,
                                           prefix=tmp_path / "prefix", runner=runner)
-    configure = next(command for command in commands if command[0] == "./configure")
+    configure = next(command for command in commands if command[:2] == ["sh", "./configure"])
     assert "--disable-rpath" in configure
     assert "--soname=libsqlite3_python.so" in configure
     assert len(result["libraries"]) == 2
