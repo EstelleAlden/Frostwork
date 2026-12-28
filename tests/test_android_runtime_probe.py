@@ -29,6 +29,7 @@ def fake_runtime(*, version=(3, 14, 11), machine="aarch64", target="android-29-a
         "LDSHARED": "clang -shared",
         "CFLAGS": "-fPIC",
         "LDFLAGS": "",
+        "CONFIG_ARGS": "--host=aarch64-linux-android --enable-shared --without-static-libpython --without-ensurepip",
         "ANDROID_API_LEVEL": 29,
         "ANDROID_API": None,
     }
@@ -54,6 +55,9 @@ def test_runtime_probe_reports_exact_android_cpython_abi_for_supported_versions(
     assert result["runtime"]["soabi"] == f"cpython-{version[0]}{version[1]}-aarch64-linux-android"
     assert result["runtime"]["android_api_level"] == 29
     assert result["runtime"]["android_device_api_level"] == 35
+    assert result["runtime"]["configure_args"] == (
+        "--host=aarch64-linux-android --enable-shared --without-static-libpython --without-ensurepip"
+    )
     assert result["validation"]["checks"]["android_device_api_level"] is True
     assert result["validation"]["passed"] is True
     assert result["validation"]["errors"] == []
@@ -117,3 +121,18 @@ def test_runtime_probe_requires_the_actual_android_device_api_level():
     assert result["runtime"]["android_device_api_level"] is None
     assert result["validation"]["passed"] is False
     assert "android_device_api_level" in result["validation"]["errors"]
+
+
+
+def test_runtime_probe_reports_missing_configure_args_as_unknown():
+    modules = fake_runtime()
+    original = modules[1].get_config_var
+    modules[1].get_config_var = lambda key: None if key == "CONFIG_ARGS" else original(key)
+    result = collect_runtime_facts(
+        sys_module=modules[0],
+        sysconfig_module=modules[1],
+        platform_module=modules[2],
+        android_device_api_level=35,
+    )
+    assert result["runtime"]["configure_args"] is None
+    assert result["validation"]["passed"] is True

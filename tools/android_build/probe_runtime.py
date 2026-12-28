@@ -114,6 +114,7 @@ def collect_runtime_facts(
                 or sysconfig_module.get_config_var("ANDROID_API")
             ),
             "android_device_api_level": device_api_level,
+            "configure_args": sysconfig_module.get_config_var("CONFIG_ARGS"),
         },
         "validation": {
             "expected_python": expected,
