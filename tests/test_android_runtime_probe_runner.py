@@ -22,6 +22,9 @@ def test_runtime_probe_runner_uses_official_android_testbed_and_exact_probe():
     assert "collect_runtime_facts" in command[9]
     assert "FROSTWORK_ANDROID_RUNTIME_PROBE=" in command[9]
     assert "result['validation']['passed']" in command[9]
+    assert "find_spec('test')" in command[9]
+    assert "FROSTWORK_ANDROID_TEST_SUITE=" in command[9]
+    assert "W3C C14N 2.0 notice is missing or altered" in command[9]
 
 
 def test_runtime_probe_runner_configures_google_apis_arm64_translation(tmp_path):
