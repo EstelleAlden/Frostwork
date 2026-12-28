@@ -56,7 +56,7 @@ The repository includes `setup_android_alias.py` to build a **local-only** `fros
 
 ## Current status
 
-**Current version: 0.3.1+android — early compatibility implementation.**
+**Current version: 0.3.2+android — internal compatibility and Android build baseline.**
 
 The CI suite tests Python 3.10–3.15 and runs integration checks against the real `w3lib 2.6.0` on supported Python versions.
 
@@ -247,8 +247,8 @@ CI verifies that pip recognizes this exact asset seed, installs w3lib 2.6.0 with
 The external Termux Bridge previously used the conservative `w3lib<2.6` installation route. The new CI tests real `w3lib==2.6.0` against a private local distribution alias. The build artifact contains both wheels; install them in this order inside DroidPy's isolated environment:
 
 ```bash
-python -m pip install droidpy_frostwork_compat-0.3.1+android-py3-none-any.whl
-python -m pip install --no-deps frostwork-0.3.1+android-py3-none-any.whl
+python -m pip install droidpy_frostwork_compat-0.3.2+android-py3-none-any.whl
+python -m pip install --no-deps frostwork-0.3.2+android-py3-none-any.whl
 python -m pip install --no-deps w3lib==2.6.0
 python -m pip check
 ```

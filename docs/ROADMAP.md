@@ -2,7 +2,7 @@
 
 ## Current internal milestone — closed
 
-The Frostwork 0.3.1+android internal engineering milestone is complete. The main pure-Python compatibility path, w3lib 2.6.0 integration, Android ARM64 wheel build/test lanes for CPython 3.14/3.15, dependency/license manifests, ELF audits, SQLite runtime repair, and CI artifact verification have passed their recorded checks. The latest full CI run is [run 52249319701](https://github.com/EstelleAlden/Frostwork/actions/runs/52249319701) (20/20 jobs successful).
+The Frostwork 0.3.2+android internal engineering milestone is complete. The main pure-Python compatibility path, w3lib 2.6.0 integration, Android ARM64 wheel build/test lanes for CPython 3.14/3.15, dependency/license manifests, ELF audits, SQLite runtime repair, and CI artifact verification have passed their recorded checks. The pre-bump full CI run is [run 52254120525](https://github.com/EstelleAlden/Frostwork/actions/runs/52254120525) (20/20 jobs successful). Version 0.3.2+android changes package metadata and project records only; the current DroidPy asset seed remains pinned to 0.3.1+android pending a separate consuming-app integration update.
 
 Frostwork is a library and build/compatibility project, not an APK. It has no standalone phone-installation or physical-device test requirement. Device-level checks belong to the consuming DroidPy/CPython application when that application has an installable build. Unchecked items below are future compatibility expansion or work owned by DroidPy; they do not block this internal Frostwork milestone. Verified build outputs remain internal CI artifacts; no PyPI upload or public GitHub Release is planned.
 

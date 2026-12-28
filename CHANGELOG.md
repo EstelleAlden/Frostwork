@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2+android — internal Android build baseline verification
+
+- Bump the standalone package and private local alias metadata to `0.3.2+android`.
+- Record the completed CPython 3.14/3.15 Android ARM64 build, wheelhouse, runtime-license, ELF, and SQLite verification milestone.
+- No runtime API or selector behavior changes are included in this version-only update.
+- Keep the existing DroidPy asset seed pinned at `0.3.1+android` until its consuming-app integration is updated and independently validated.
+
 ## 0.2.2+android — recovered baseline
 
 - Preserves DroidPy's pure-Python navigation and common extraction implementation.
