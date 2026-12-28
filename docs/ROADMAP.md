@@ -7,7 +7,7 @@
 - [x] Establish an independent package layout and CI test entry point.
 - [x] Create the dedicated GitHub repository and move this standalone tree into it.
 - [x] Add a reproducible wheel/sdist build workflow and upload build artifacts.
-- [ ] Publish a GitHub release with the verified artifacts.
+- [x] Keep verified artifacts as internal CI outputs; public GitHub releases are out of scope.
 
 ## Phase 1 — API contract and correctness
 
