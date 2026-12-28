@@ -145,7 +145,7 @@ def test_runtime_probe_output_requires_pip_and_native_import_markers():
         validate_probe_output,
     )
 
-    runtime = "FROSTWORK_ANDROID_RUNTIME_PROBE={}"
+    runtime = "FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}"
     with pytest.raises(ProbeRunnerError, match="FROSTWORK_ANDROID_WHEEL_PIP_INSTALL"):
         validate_probe_output(
             runtime,
@@ -221,7 +221,7 @@ def test_runtime_probe_runner_retries_only_transient_infrastructure_failures():
         attempts.append(1)
         if len(attempts) == 1:
             return SimpleNamespace(returncode=1, stdout="Received status code 429: Too Many Requests")
-        return SimpleNamespace(returncode=0, stdout="FROSTWORK_ANDROID_RUNTIME_PROBE={}")
+        return SimpleNamespace(returncode=0, stdout="FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}")
 
     result = run_testbed_with_retries(["android.py", "test"], cwd="/tmp",
                                       run=fake_run, sleep=delays.append)
@@ -244,7 +244,7 @@ def test_runtime_probe_runner_retries_zero_exit_without_required_proof_markers()
             return SimpleNamespace(returncode=0, stdout="")
         return SimpleNamespace(
             returncode=0,
-            stdout="FROSTWORK_ANDROID_RUNTIME_PROBE={}\\n"
+            stdout="FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}\\n"
                    "FROSTWORK_ANDROID_PYO3_EXTENSION=success",
         )
 
@@ -285,7 +285,7 @@ def test_runtime_probe_output_requires_native_and_pyyaml_install_proofs():
 
     with pytest.raises(ProbeRunnerError, match="FROSTWORK_ANDROID_NATIVE_EXTENSION"):
         validate_probe_output(
-            "FROSTWORK_ANDROID_RUNTIME_PROBE={}\n"
+            "FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}\n"
             "FROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success\n"
             "FROSTWORK_ANDROID_PYYAML_PIP_INSTALL=success\n"
             "FROSTWORK_ANDROID_PYYAML=success",
@@ -294,7 +294,7 @@ def test_runtime_probe_output_requires_native_and_pyyaml_install_proofs():
             require_pyyaml=True,
         )
     validate_probe_output(
-        "FROSTWORK_ANDROID_RUNTIME_PROBE={}\n"
+        "FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}\n"
         "FROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success\n"
         "FROSTWORK_ANDROID_NATIVE_EXTENSION={}\n"
         "FROSTWORK_ANDROID_PYYAML_PIP_INSTALL=success\n"
@@ -325,7 +325,7 @@ def test_runtime_probe_output_requires_curl_cffi_install_import_and_http_proofs(
 
     with pytest.raises(ProbeRunnerError, match="FROSTWORK_ANDROID_CURL_CFFI_HTTP"):
         validate_probe_output(
-            "FROSTWORK_ANDROID_RUNTIME_PROBE={}\n"
+            "FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}\n"
             "FROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success\n"
             "FROSTWORK_ANDROID_CURL_CFFI_PIP_INSTALL=success\n"
             "FROSTWORK_ANDROID_CURL_CFFI=libcurl",
@@ -333,7 +333,7 @@ def test_runtime_probe_output_requires_curl_cffi_install_import_and_http_proofs(
             require_curl_cffi=True,
         )
     validate_probe_output(
-        "FROSTWORK_ANDROID_RUNTIME_PROBE={}\n"
+        "FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}\n"
         "FROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success\n"
         "FROSTWORK_ANDROID_CURL_CFFI_PIP_INSTALL=success\n"
         "FROSTWORK_ANDROID_CURL_CFFI=libcurl\n"
@@ -394,12 +394,12 @@ def test_runtime_probe_output_requires_markupsafe_install_and_runtime_proofs():
 
     with pytest.raises(ProbeRunnerError, match="FROSTWORK_ANDROID_MARKUPSAFE"):
         validate_probe_output(
-            "FROSTWORK_ANDROID_RUNTIME_PROBE={}\\nFROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success",
+            "FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}\\nFROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success",
             require_wheel_install=True,
             require_markupsafe=True,
         )
     validate_probe_output(
-        "FROSTWORK_ANDROID_RUNTIME_PROBE={}\\nFROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success\\n"
+        "FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}\\nFROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success\\n"
         "FROSTWORK_ANDROID_MARKUPSAFE_PIP_INSTALL=success\\nFROSTWORK_ANDROID_MARKUPSAFE=success",
         require_wheel_install=True,
         require_markupsafe=True,
@@ -425,13 +425,13 @@ def test_runtime_probe_output_requires_pyo3_import_proof():
 
     with pytest.raises(ProbeRunnerError, match="FROSTWORK_ANDROID_PYO3_EXTENSION"):
         validate_probe_output(
-            "FROSTWORK_ANDROID_RUNTIME_PROBE={}\\n"
+            "FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}\\n"
             "FROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success",
             require_wheel_install=True,
             require_pyo3=True,
         )
     validate_probe_output(
-        "FROSTWORK_ANDROID_RUNTIME_PROBE={}\\n"
+        "FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}\\n"
         "FROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success\\n"
         "FROSTWORK_ANDROID_PYO3_EXTENSION=success",
         require_wheel_install=True,
@@ -550,7 +550,7 @@ def test_runtime_probe_output_requires_bcrypt_install_and_hash_proofs():
     import pytest
     from tools.android_build.run_runtime_probe import ProbeRunnerError, validate_probe_output
 
-    runtime = "FROSTWORK_ANDROID_RUNTIME_PROBE={}\\nFROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success"
+    runtime = "FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}\\nFROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success"
     with pytest.raises(ProbeRunnerError, match="FROSTWORK_ANDROID_BCRYPT_PIP_INSTALL"):
         validate_probe_output(runtime, require_wheel_install=True, require_bcrypt=True)
     validate_probe_output(
@@ -594,7 +594,7 @@ def test_runtime_probe_output_requires_certifi_install_and_path_proofs():
     import pytest
     from tools.android_build.run_runtime_probe import ProbeRunnerError, validate_probe_output
 
-    runtime = "FROSTWORK_ANDROID_RUNTIME_PROBE={}\\nFROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success"
+    runtime = "FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}\\nFROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success"
     with pytest.raises(ProbeRunnerError, match="FROSTWORK_ANDROID_CERTIFI_PIP_INSTALL"):
         validate_probe_output(runtime, require_wheel_install=True, require_certifi=True)
     validate_probe_output(
@@ -607,7 +607,7 @@ def test_runtime_probe_output_requires_cffi_install_and_dlopen_proofs():
     import pytest
     from tools.android_build.run_runtime_probe import ProbeRunnerError, validate_probe_output
 
-    runtime = "FROSTWORK_ANDROID_RUNTIME_PROBE={}\\nFROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success"
+    runtime = "FROSTWORK_ANDROID_RUNTIME_PROBE={}\nFROSTWORK_ANDROID_TEST_SUITE={}\\nFROSTWORK_ANDROID_WHEEL_PIP_INSTALL=success"
     with pytest.raises(ProbeRunnerError, match="FROSTWORK_ANDROID_CFFI_PIP_INSTALL"):
         validate_probe_output(runtime, require_wheel_install=True, require_cffi=True)
     validate_probe_output(
