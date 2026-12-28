@@ -1,6 +1,7 @@
 import hashlib
 import io
 import struct
+import os
 import tarfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,6 +30,7 @@ def _ndk(root: Path, api: int = 24) -> Path:
 
 def _archive(path: Path) -> Path:
     files = {"configure": b"#!/bin/sh\nexit 0\n",
+             "autosetup/autosetup-find-tclsh": b"#!/bin/sh\nexit 0\n",
              "sqlite3.h": b'#define SQLITE_VERSION        "3.53.4"\n',
              "Makefile.in": b"# makefile\n"}
     with tarfile.open(path, "w:gz") as bundle:
@@ -53,8 +55,12 @@ def test_builds_cpython_soname_and_rejects_no_rpath(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "SOURCE_SHA256", hashlib.sha256(archive.read_bytes()).hexdigest())
     ndk = _ndk(tmp_path)
     commands = []
+    script_permissions = []
     def runner(command, **kwargs):
         commands.append(command)
+        if command[:2] == ["sh", "./configure"]:
+            helper = kwargs["cwd"] / "autosetup/autosetup-find-tclsh"
+            script_permissions.append(os.access(helper, os.X_OK))
         if command[:2] == ["make", "install"]:
             prefix_arg = next(arg for arg in commands[0] if arg.startswith("--prefix="))
             install_prefix = Path(prefix_arg.split("=", 1)[1])
@@ -70,6 +76,7 @@ def test_builds_cpython_soname_and_rejects_no_rpath(tmp_path, monkeypatch):
     configure = next(command for command in commands if command[:2] == ["sh", "./configure"])
     assert "--disable-rpath" in configure
     assert "--soname=libsqlite3_python.so" in configure
+    assert script_permissions == [True]
     assert len(result["libraries"]) == 2
     assert result["libraries"][0]["sha256"] == result["libraries"][1]["sha256"]
     manifest = tmp_path / "prefix/runtime-sqlite-build-manifest.json"
@@ -90,7 +97,7 @@ def test_rejects_embedded_runpath(tmp_path, monkeypatch):
     ndk = _ndk(tmp_path)
     configure = []
     def runner(command, **kwargs):
-        if command[0] == "./configure":
+        if command[:2] == ["sh", "./configure"]:
             configure[:] = command
         if command[:2] == ["make", "install"]:
             install_prefix = Path(next(arg.split("=", 1)[1] for arg in configure if arg.startswith("--prefix=")))
