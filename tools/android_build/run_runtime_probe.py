@@ -110,6 +110,16 @@ def build_probe_command(
         "assert os.path.isfile(test_support) and os.path.getsize(test_support) > 0, 'CPython test support package is incomplete'; "
         "assert os.path.isfile(w3c_notice) and os.path.getsize(w3c_notice) == 1866, 'W3C C14N 2.0 notice is missing or altered'; "
         "print('FROSTWORK_ANDROID_TEST_SUITE=' + json.dumps({'root': test_root, 'support_bytes': os.path.getsize(test_support), 'w3c_notice_bytes': os.path.getsize(w3c_notice)}, sort_keys=True)); "
+        "import sqlite3; "
+        "connection = sqlite3.connect(':memory:'); "
+        "connection.execute('CREATE TABLE frostwork_sqlite_probe (value INTEGER NOT NULL)'); "
+        "connection.execute('INSERT INTO frostwork_sqlite_probe VALUES (?)', (42,)); "
+        "row = connection.execute('SELECT value FROM frostwork_sqlite_probe').fetchone(); "
+        "assert row == (42,), row; "
+        "sqlite_version = sqlite3.sqlite_version; "
+        "assert sqlite_version == '3.53.4', f'expected SQLite 3.53.4, got {sqlite_version}'; "
+        "connection.close(); "
+        "print('FROSTWORK_ANDROID_SQLITE=success:' + sqlite_version); "
     )
     selected_wheels = []
     for wheel_kind, selected_wheel in (("native", native_wheel), ("package", package_wheel), ("markupsafe", markupsafe_wheel), ("pyo3", pyo3_wheel), ("bcrypt", bcrypt_wheel), ("cffi", cffi_wheel), ("curl_cffi", curl_cffi_wheel), ("brotli", brotli_wheel)):
