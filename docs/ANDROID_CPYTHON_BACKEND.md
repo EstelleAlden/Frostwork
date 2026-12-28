@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Frostwork is an independent project with a pure-Python HTML compatibility library and a planned Android ARM64 wheel/shared-library build backend. The backend builds and verifies Android-compatible artifacts for DroidPy's runtime and package manager. Its current CI-backed scope covers official CPython 3.14/3.15 ARM64 wheel builds, selected upstream native packages, runtime probes, ELF auditing, and provenance/license bundles. It does not replace pip or the DroidPy package marketplace.
+Frostwork is an independent project with a pure-Python HTML compatibility library and a CI-verified Android ARM64 wheel/shared-library build backend. The backend builds and verifies Android-compatible artifacts for DroidPy's runtime and package manager. Its current CI-backed scope covers official CPython 3.14/3.15 ARM64 wheel builds, selected upstream native packages, runtime probes, ELF auditing, and provenance/license bundles. It does not replace pip or the DroidPy package marketplace.
 
 ## Target ABI
 
