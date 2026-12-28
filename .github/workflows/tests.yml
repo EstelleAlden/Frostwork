@@ -336,6 +336,19 @@ jobs:
           test -s "$prefix/runtime-sqlite-build-manifest.json"
           test -s "$RUNNER_TEMP/cpython-release/runtime-sqlite-original-backup/libsqlite3.so"
           test -s "$RUNNER_TEMP/cpython-release/runtime-sqlite-original-backup/libsqlite3_python.so"
+          # Stage the verified overlay and original backups at the artifact path.
+          artifact_dir="$RUNNER_TEMP/runtime-sqlite"
+          mkdir -p "$artifact_dir/original"
+          cp "$prefix/lib/libsqlite3.so" "$artifact_dir/"
+          cp "$prefix/lib/libsqlite3_python.so" "$artifact_dir/"
+          cp "$prefix/runtime-sqlite-build-manifest.json" "$artifact_dir/"
+          cp "$RUNNER_TEMP/cpython-release/runtime-sqlite-original-backup/libsqlite3.so" "$artifact_dir/original/"
+          cp "$RUNNER_TEMP/cpython-release/runtime-sqlite-original-backup/libsqlite3_python.so" "$artifact_dir/original/"
+          test -s "$artifact_dir/libsqlite3.so"
+          test -s "$artifact_dir/libsqlite3_python.so"
+          test -s "$artifact_dir/runtime-sqlite-build-manifest.json"
+          test -s "$artifact_dir/original/libsqlite3.so"
+          test -s "$artifact_dir/original/libsqlite3_python.so"
       - name: Build isolated third-party Android wheel through PEP 517
         run: |
           set -euo pipefail
