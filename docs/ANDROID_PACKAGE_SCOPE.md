@@ -18,7 +18,7 @@ These dependencies do not require Rust, Cargo, Maturin, lxml, C extensions, or A
 
 | Package | Status | Remaining work |
 |---|---|---|
-| `w3lib 2.6.0` | CI-tested with both the local wheel alias and the exact DroidPy asset seed; pip resolver does not fetch upstream Rust Frostwork | Expand encoding and URL helper coverage beyond the current public call paths |
+| `w3lib 2.6.0` | CI-tested on CPython 3.11–3.15 with the local wheel alias, and CPython 3.14/3.15 with the exact DroidPy asset seed; pip resolver does not fetch upstream Rust Frostwork | Expand encoding and URL helper coverage beyond the current public call paths |
 | `Parsel` | CI integration tested through Scrapy 2.20.0 on Linux | Android use depends on Termux's native `python-lxml` package; full on-device validation remains pending |
 | `requests` | Linux CI smoke-tested | Pure-Python HTTP session/cookie API; Android ARM64 validation pending |
 | `aiohttp` | Linux CI smoke-tested | Async client and cookie jar; Android ARM64 validation pending |
