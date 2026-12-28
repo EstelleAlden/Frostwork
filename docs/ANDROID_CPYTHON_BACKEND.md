@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Frostwork is an independent project with a pure-Python HTML compatibility library and a planned Android ARM64 wheel/shared-library build backend. The backend exists to supply tested Android-compatible artifacts to DroidPy's runtime and package manager. It does not replace pip or the DroidPy package marketplace.
+Frostwork is an independent project with a pure-Python HTML compatibility library and a planned Android ARM64 wheel/shared-library build backend. The backend builds and verifies Android-compatible artifacts for DroidPy's runtime and package manager. Its current CI-backed scope covers official CPython 3.14/3.15 ARM64 wheel builds, selected upstream native packages, runtime probes, ELF auditing, and provenance/license bundles. It does not replace pip or the DroidPy package marketplace.
 
 ## Target ABI
 
@@ -66,9 +66,9 @@ The cache key must include all ABI-relevant fields above. A Python patch-version
 A package is not Android-compatible merely because it built on Linux or installed successfully.
 
 1. **Metadata/static validation:** correct wheel tags, SOABI, ELF architecture, SONAMEs and dynamic dependencies.
-2. **Android emulator:** install/import and exercise core APIs using the official CPython Android testbed. Run on the emulator ABI actually under test.
-3. **ARM64 device:** validate the produced `aarch64` artifact on an ARM64 Android runtime before marking it device-verified.
-4. **DroidPy integration:** install through DroidPy's actual pip/package flow, verify dependency resolution and uninstall safety, then run crawler and user-script regression suites.
+2. **Managed Android testbed:** install/import and exercise core APIs using the official CPython Android runtime. Record the actual execution mode and distinguish translated/emulated runs from native ARM64 execution.
+3. **Consuming-app integration:** validate the produced `aarch64` artifact through an installable DroidPy/CPython APK when that application is available. This is an integration gate owned by the consuming app, not a standalone Frostwork phone test.
+4. **DroidPy package lifecycle:** verify dependency resolution, install/uninstall safety, crawler flows, and user-script regressions in DroidPy's own test workflow.
 
 Record emulator and physical-device evidence separately. An x86_64 emulator pass does not establish ARM64 device compatibility.
 
