@@ -1,6 +1,6 @@
 """Build the CPython-compatible SQLite 3.53.4 shared library for Android ARM64."""
 from __future__ import annotations
-import argparse, hashlib, json, os, re, shutil, subprocess, tempfile
+import argparse, hashlib, json, os, re, shutil, stat, subprocess, tempfile
 from pathlib import Path
 from typing import Any, Callable
 from .ndk_environment import AndroidNdkEnvironmentError, create_android_ndk_environment
@@ -53,6 +53,28 @@ def _find_source(root: Path) -> Path:
     return source
 
 
+def _restore_verified_script_permissions(source: Path) -> list[str]:
+    """Restore execute permission only for shebang scripts in the hash-pinned source."""
+    restored: list[str] = []
+    for path in source.rglob("*"):
+        if not path.is_file() or path.is_symlink():
+            continue
+        try:
+            with path.open("rb") as stream:
+                has_shebang = stream.read(2) == b"#!"
+        except OSError as exc:
+            raise RuntimeSqliteBuildError(f"cannot inspect extracted source file {path}: {exc}") from exc
+        if not has_shebang:
+            continue
+        mode = path.stat().st_mode
+        if not mode & stat.S_IXUSR:
+            path.chmod(mode | stat.S_IXUSR)
+            if not os.access(path, os.X_OK):
+                raise RuntimeSqliteBuildError(f"failed to restore script execute permission: {path}")
+            restored.append(str(path.relative_to(source)))
+    return sorted(restored)
+
+
 def _audit(path: Path, readelf: Path, runner: Callable[..., Any]) -> dict[str, Any]:
     if not path.is_file() or path.stat().st_size <= 0:
         raise RuntimeSqliteBuildError(f"SQLite output is missing or empty: {path}")
@@ -103,6 +125,8 @@ def build_runtime_sqlite_android(*, source_archive: str | Path, ndk: str | Path,
         extracted = root / "source"
         safe_extract_source_tarball(archive, extracted)
         source = _find_source(extracted)
+        restored_scripts = _restore_verified_script_permissions(source)
+        print("FROSTWORK_RUNTIME_SQLITE_EXECUTABLE_SCRIPTS=" + json.dumps(restored_scripts))
         install_prefix = root / "install"
         configure = ["sh", "./configure", f"--host={toolchain.target}", f"--prefix={install_prefix}",
                      "--disable-static", "--enable-shared", "--disable-rpath",
