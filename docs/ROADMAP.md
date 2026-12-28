@@ -64,13 +64,13 @@ These are runtime/package-manager responsibilities implemented in DroidPy and in
 ### Phase 5.1 — Reproducible runtime and ABI baseline
 
 - [x] Pin official python.org CPython 3.14.11 and 3.15.3 Android ARM64 archives and SHA-256 digests.
-- [x] Pin the initial Android API 29 / `arm64-v8a` wheel target and NDK r30 LTS baseline.
+- [x] Pin the Android API 24 / `arm64-v8a` wheel target and NDK r30 LTS build baseline.
 - [x] Verify each archive digest, safe archive paths, and version-matched libpython ELF64 AArch64 identity in CI.
 - [x] Define official-PyPI-first compatibility tiers and prohibit relabeling Linux or Termux wheels.
 - [x] Run the exact-runtime probe inside both official Android CPython versions and record SOABI, extension suffix, sysconfig platform, Android API, and compiler/linker configuration in the managed Android testbed.
 - [ ] Confirm both official runtimes on a native ARM64 physical Android device.
 
-**Probe boundary:** the successful managed-testbed runs execute the ARM64-targeted Android test app through x86_64 emulator translation. The interpreter reports ARM64 SOABI/MULTIARCH/extension suffix, while `platform.machine()` and the sysconfig platform string reflect the translated x86_64 execution environment. The probe identifies the target architecture separately and passes its Android-runtime checks. The observed runtime build configuration exposes Android API 24 and NDK r27.3.13750724; these are facts about the tested CPython runtime, not a replacement for the separately pinned API 29 / NDK r30 wheel-build target. Physical ARM64 confirmation remains outstanding.
+**Probe boundary:** the successful managed-testbed runs execute the ARM64-targeted Android test app through x86_64 emulator translation. The interpreter reports ARM64 SOABI/MULTIARCH/extension suffix, while `platform.machine()` and the sysconfig platform string reflect the translated x86_64 execution environment. The probe identifies the target architecture separately and passes its Android-runtime checks. The official CPython runtime build configuration exposes Android API 24 and NDK r27.3.13750724. Frostwork's separate wheel-build lane pins NDK r30 and emits the matching `android_24_arm64_v8a` platform tag. Physical ARM64 confirmation remains outstanding.
 
 ### Phase 5.2 — First native extension proof
 
@@ -112,3 +112,14 @@ These are runtime/package-manager responsibilities implemented in DroidPy and in
 
 
 **First real upstream PyPI package proof:** [run 48744923838](https://github.com/sumengjin/Frostwork/actions/runs/48744923838) passed all 19 jobs. PyYAML 6.0.4 and LibYAML 0.2.6 source archives were hash-verified; LibYAML was cross-compiled for Android ARM64; PyYAML's PEP 517 backend produced ABI-tagged wheels for CPython 3.14.11 and 3.15.3; both wheels passed ELF auditing, installed through pip, and passed the LibYAML-backed runtime checks. Each Android testbed job also completed its 75-test backend suite. The managed testbed uses x86_64 emulator translation for the ARM64-targeted Android test app, so this is not physical ARM64 device certification.
+
+### Phase 5.5 — Runtime package provenance and ELF hygiene
+
+- [x] Assemble and verify the Android ARM64 wheelhouse for CPython 3.14/3.15, including PyYAML, bcrypt, CFFI, MarkupSafe, certifi, curl-cffi, pycparser, and Brotli.
+- [x] Resolve the declared Android package dependency closure offline using only the pinned wheelhouse artifacts.
+- [x] Generate and validate CPython runtime license manifests and third-party notices for both exact runtime archives, including the bundled test-suite license inventory.
+- [x] Rebuild the CPython runtime's SQLite 3.53.4 shared libraries for Android ARM64, preserve verified originals, and confirm exact SONAME with no RPATH/RUNPATH.
+- [x] Exercise SQLite create/insert/select operations and verify SQLite 3.53.4 inside both CPython 3.14 and 3.15 managed Android testbeds.
+- [x] Download and independently verify both rebuilt SQLite runtime artifacts, including ZIP CRC, file sizes, SHA-256 digests, ELF architecture, SONAME, and absence of RPATH/RUNPATH.
+
+**Verified CI:** [run 52234251823](https://github.com/EstelleAlden/Frostwork/actions/runs/52234251823) completed successfully (workflow run #379). The CPython 3.14 and 3.15 SQLite artifacts were separately downloaded and inspected; each contains both rebuilt libraries, a build manifest, and both original-library backups. Both rebuilt libraries have SHA-256 `b37fa4a91ca6e8ae27eacdb9c944e318206f2e304c1ab3fabe0643d37f1674e9`, exact SONAME `libsqlite3_python.so`, and empty RPATH/RUNPATH. The managed testbed is not physical ARM64 device certification; that gate remains open.
