@@ -92,10 +92,7 @@ def test_xpath_reverse_and_forward_sibling_axes_return_document_order():
 
 
 def test_xpath_union_of_nested_nodes_is_returned_in_document_order():
-    html = """<html><body>
-    <div id="outer"><span id="first"></span><span id="second"></span></div>
-    <p id="last"></p>
-    </body></html>"""
+    html = "<html><body><div id=\"outer\"><span id=\"first\"></span><span id=\"second\"></span></div><p id=\"last\"></p></body></html>"
 
     assert extract(html, [("//p | //span", "xpath")]) == [
         [
